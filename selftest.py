@@ -5,7 +5,7 @@
     python selftest.py -v         # 显示每一步的详细内容
 
 覆盖范围：
-    数据完整性 → 预处理 → 模型产物 → 知识库 → 6 个工具 → 图的四条分支 → 工单库
+    数据完整性 → 预处理 → 模型产物 → 知识库 → 映射/模式/工具 → 工作流 → 审计指标
 
 自检使用独立的临时工单库，不会污染 artifacts/workorders.db。
 """
@@ -55,14 +55,14 @@ def main() -> int:
     VERBOSE = args.verbose
 
     # 延迟导入，让 --help 也能快速返回
-    from zhixi import db
-    from zhixi.config import METRICS_PATH, MODEL_PATH, PREPROCESS_PATH
-    from zhixi.data import load_secom
-    from zhixi.graph import build_graph, invoke, new_thread, resume, snapshot
-    from zhixi.model import load_lots, load_metrics
-    from zhixi.tools import Toolbox
+    from zhiwei import db
+    from zhiwei.config import METRICS_PATH, MODEL_PATH, PREPROCESS_PATH
+    from zhiwei.data import load_secom
+    from zhiwei.graph import build_graph, invoke, new_thread, resume, snapshot
+    from zhiwei.model import load_lots, load_metrics
+    from zhiwei.tools import Toolbox
 
-    tmp_db = Path(tempfile.mkdtemp(prefix="zhixi_selftest_")) / "workorders.db"
+    tmp_db = Path(tempfile.mkdtemp(prefix="zhiwei_selftest_")) / "workorders.db"
 
     # ------------------------------------------------------------ 数据
     section("① 数据集完整性")
@@ -106,7 +106,7 @@ def main() -> int:
 
     @check("上线模型为集成模型（≥2 个基学习器）")
     def _():
-        from zhixi.model import RiskModel
+        from zhiwei.model import RiskModel
 
         model = RiskModel.load()
         assert len(model.estimators) >= 2, f"只有 {len(model.estimators)} 个"
@@ -148,7 +148,7 @@ def main() -> int:
         return "命中：" + "、".join(h.citation for h in hits[:2])
 
     # ------------------------------------------------------------ 工具
-    section("④ 六个工具逐个调用")
+    section("④ 映射层、模式库与工具逐个调用")
 
     high_lot = str(toolbox.lots.nlargest(1, "risk")["lot_id"].iloc[0])
     low_lot = str(
@@ -177,6 +177,38 @@ def main() -> int:
         assert d["suspected_station"].startswith("工序站")
         return f"后端 {d['backend']}，定位 {d['suspected_station']}"
 
+    @check("Top-30 参数部件映射表可审阅且显式标注演示状态")
+    def _():
+        mapping = toolbox.mapper.data
+        assert mapping["top_n"] == 30
+        assert len(mapping["feature_index"]) == 30
+        assert mapping["verified"] is False
+        assert mapping["mapping_status"] == "demonstration"
+        assert all(g["possible_components"] and g["sop_citations"] for g in mapping["groups"])
+        return f"{len(mapping['groups'])} 个参数组 / {len(mapping['feature_index'])} 路 Top-30 信号"
+
+    @check("映射查表能把 SHAP 信号转为可能部件、核查清单与 SOP")
+    def _():
+        explanation = toolbox.explain_failure(high_lot)
+        d = toolbox.lookup_component_mapping(high_lot, explanation)
+        m = d["mapping"]
+        assert m["possible_components"] and m["checklist"] and m["sop_citations"]
+        assert d["pattern"]["pattern_id"]
+        assert "工序站" in d["rag_query"] and d["pattern"]["pattern_name"] in d["rag_query"]
+        return f"{len(m['possible_components'])} 个候选部件；模式 {d['pattern']['pattern_name']}"
+
+    @check("异常模式库字段完整，RAG 使用站+参数组+模式联合查询")
+    def _():
+        p = toolbox.patterns.patterns[0]
+        required = {
+            "severity", "possible_components", "checklist",
+            "disposition_plan", "estimated_hours", "rag_terms",
+        }
+        assert required <= set(p)
+        q = toolbox.patterns.joint_query(p, "温度与热场参数组")
+        assert p["station"] in q and "温度与热场参数组" in q and p["pattern_name"] in q
+        return f"{len(toolbox.patterns.patterns)} 个模式，字段完整"
+
     @check("search_maintenance_manual 返回带出处的依据")
     def _():
         d = toolbox.search_maintenance_manual("工序站A 过程参数漂移 点检")
@@ -190,25 +222,78 @@ def main() -> int:
         costs = [o["expected_cost"] for o in d["options"]]
         assert costs == sorted(costs), "方案未按代价排序"
         assert d["recommended"] in {"A", "B", "C"}
+        assert d["engine"] == "deterministic-python-v2"
+        assert "severity_score" in d["inputs"] and "order_urgency" in d["inputs"]
         return f"推荐方案 {d['recommended']}，期望代价 ¥{costs[0]:,.0f}"
 
-    @check("create_work_order 真实写入数据库并可查询")
+    @check("决策引擎确定性：相同输入完全复现，紧急度参与成本计算")
     def _():
+        from zhiwei.decision import DecisionInputs, evaluate_decisions
+
+        normal = DecisionInputs(
+            risk=0.8, severity_score=0.9, order_urgency=0.2,
+            downtime_cost_per_hour=3000, estimated_hours=1.5, horizon_hours=8,
+        )
+        urgent = DecisionInputs(
+            risk=0.8, severity_score=0.9, order_urgency=0.95,
+            downtime_cost_per_hour=3000, estimated_hours=1.5, horizon_hours=8,
+        )
+        a1 = evaluate_decisions(normal)
+        a2 = evaluate_decisions(normal)
+        b = evaluate_decisions(urgent)
+        assert a1 == a2
+        assert a1["inputs"]["order_urgency"] != b["inputs"]["order_urgency"]
+        cost_a = {o["id"]: o["expected_cost"] for o in a1["options"]}
+        cost_b = {o["id"]: o["expected_cost"] for o in b["options"]}
+        assert cost_a["A"] != cost_b["A"], "订单紧急度没有进入确定性成本"
+        return f"紧急度 0.2→0.95：立即检修成本 ¥{cost_a['A']:,.0f}→¥{cost_b['A']:,.0f}"
+
+    @check("工单创建受人工确认状态机保护")
+    def _():
+        blocked = False
+        try:
+            toolbox.create_work_order(
+                lot_id=high_lot, station="工序站A", priority="高",
+                action="未审批写入测试", risk=0.9,
+            )
+        except PermissionError:
+            blocked = True
+        assert blocked, "未审批工单没有被阻止"
+        request = db.ensure_approval_request(
+            request_code="AP-SELFTEST-001",
+            lot_id=high_lot,
+            proposal={"action": "自检"},
+            path=tmp_db,
+        )
+        assert request["status"] == "等待确认"
+        db.decide_approval_request(
+            "AP-SELFTEST-001", approved=True, operator="自检", path=tmp_db
+        )
         d = toolbox.create_work_order(
             lot_id=high_lot, station="工序站A", priority="高",
             action="自检写入：立即停机检修", risk=0.9,
+            approval_code="AP-SELFTEST-001", machine_id="DEMO-EQ-01",
+            pattern_id="A-multi_signal", pattern_name="多参数联动异常", severity="高",
+            checklist=["核对传感器", "检查接线"],
+            disposition_plan=["隔离批次", "检修", "复测"],
         )
         code = d["work_order"]["code"]
         df = db.list_work_orders(tmp_db)
         assert code in set(df["code"]), "工单未落库"
-        return f"工单 {code} 已落库，共 {len(df)} 条"
+        assert d["work_order"]["machine_id"] == "DEMO-EQ-01"
+        assert d["work_order"]["pattern_name"] == "多参数联动异常"
+        return f"未确认被拒绝；确认后 {code} 落库，含机台/模式/清单"
 
-    @check("close_work_order 能关闭工单并写入复盘结论")
+    @check("verify_after_action 完成前后风险对比并写入复盘")
     def _():
         code = db.list_work_orders(tmp_db)["code"].iloc[0]
-        d = db.close_work_order(code, "自检：复测通过", path=tmp_db)
-        assert d and d["status"] == "已完成"
-        return f"{code} → {d['status']}"
+        d = toolbox.verify_after_action(code, after_risk=0.05, note="自检复测")
+        wo = d["work_order"]
+        assert wo["status"] == "已完成" and wo["verification_status"] == "模拟复测通过"
+        assert wo["risk_reduction"] > 0
+        assert wo["simulation_mode"] == 1 and "演示模拟" in wo["review_report"]
+        assert "处置前风险" in d["review_report"]
+        return f"{code}：90% → 5%，{wo['verification_status']}"
 
     # ------------------------------------------------------------ 图
     section("⑤ LangGraph 四条执行分支")
@@ -216,12 +301,17 @@ def main() -> int:
 
     @check("高风险链路：走到人工确认并暂停")
     def _():
+        before = len(db.list_work_orders(tmp_db))
         cfg = new_thread(toolbox)
         state = invoke(toolbox, graph, f"批次 {high_lot} 为什么风险高？要不要停机检修？", cfg)
         snap = snapshot(graph, cfg)
         assert "human_review" in snap["next"], f"next={snap['next']}"
         assert state.get("risk") and state.get("decision") and state.get("proposal")
-        return f"{high_lot} 暂停于人工确认，轨迹 {len(state['trace'])} 步"
+        assert state.get("component_mapping") and state.get("pattern")
+        assert len(db.list_work_orders(tmp_db)) == before, "等待确认时不应提前写工单"
+        request_code = state["proposal"]["approval_request_code"]
+        assert db.get_approval_request(request_code, tmp_db)["status"] == "等待确认"
+        return f"{high_lot} 已出方案并等待确认，未写工单，轨迹 {len(state['trace'])} 步"
 
     @check("人工确认拒绝：不生成工单，转人工处理")
     def _():
@@ -234,6 +324,19 @@ def main() -> int:
         assert (state.get("approval") or {}).get("approved") is False, "审批结果未记录"
         assert state.get("stage") == "完成（人工接管）", f"阶段为 {state.get('stage')}"
         return f"工单数保持 {after} 条，阶段 {state.get('stage')}"
+
+    @check("人工确认通过后才生成含异常模式的工程化工单")
+    def _():
+        before = len(db.list_work_orders(tmp_db))
+        cfg = new_thread(toolbox)
+        invoke(toolbox, graph, f"批次 {high_lot} 为什么风险高？要不要停机检修？", cfg)
+        state = resume(graph, cfg, {"approved": True, "operator": "自检"})
+        wo = state.get("work_order") or {}
+        assert wo.get("code"), "确认后没有生成工单"
+        assert wo.get("approval_code") and wo.get("pattern_id") and wo.get("checklist")
+        assert wo.get("simulation_mode") == 1 and "演示模拟" in wo.get("simulation_notice", "")
+        assert len(db.list_work_orders(tmp_db)) == before + 1
+        return f"{wo['code']}：确认人 {state['approval']['operator']}，模式 {wo['pattern_name']}"
 
     @check("低风险链路：不触发决策与工单")
     def _():
@@ -248,12 +351,12 @@ def main() -> int:
 
     @check("工具失败后可自动重试并恢复")
     def _():
-        os.environ["ZHIXI_DEMO_FAIL_FIRST_CALL"] = "search_maintenance_manual"
+        os.environ["ZHIWEI_DEMO_FAIL_FIRST_CALL"] = "search_maintenance_manual"
         try:
             cfg = new_thread(toolbox)
             state = invoke(toolbox, graph, f"批次 {high_lot} 为什么风险高？", cfg)
         finally:
-            os.environ.pop("ZHIXI_DEMO_FAIL_FIRST_CALL", None)
+            os.environ.pop("ZHIWEI_DEMO_FAIL_FIRST_CALL", None)
         trace = state["trace"]
         failed = [i for i, s in enumerate(trace) if not s["ok"]]
         assert failed, "没有出现失败记录"
@@ -267,6 +370,31 @@ def main() -> int:
         scan = state.get("scan") or {}
         assert scan.get("n_lots"), "没有巡检结果"
         return f"扫描 {scan['n_lots']} 批，高风险 {scan['n_high_risk']} 个，建议排查 {scan.get('suggested_lot')}"
+
+    @check("工具调用已落入 SQLite 审计库且任务完成可统计")
+    def _():
+        calls = db.list_tool_calls(tmp_db, limit=1000)
+        runs = db.list_agent_runs(tmp_db, limit=1000)
+        assert len(calls) > 10, f"审计日志仅 {len(calls)} 条"
+        assert {"run_id", "created_at", "tool", "args_json", "output_json", "elapsed_ms"} <= set(calls.columns)
+        assert (runs["status"] == "completed").any()
+        assert (runs["status"] == "waiting_confirmation").any()
+        return f"{len(calls)} 次工具调用 / {len(runs)} 次 Agent 运行"
+
+    @check("指标脚本口径可计算工具成功率、完成率与 RAG 引用命中率")
+    def _():
+        from zhiwei.evaluation import evaluate_audit, evaluate_rag
+
+        audit = evaluate_audit(tmp_db)
+        rag = evaluate_rag(toolbox.kb)
+        assert audit["tool_call_success_rate"] is not None
+        assert audit["task_completion_rate"] is not None
+        assert rag["citation_hit_rate"] is not None
+        return (
+            f"工具成功率 {audit['tool_call_success_rate']:.1%}，"
+            f"完成率 {audit['task_completion_rate']:.1%}，"
+            f"RAG 命中率 {rag['citation_hit_rate']:.1%}"
+        )
 
     # ------------------------------------------------------------ 汇总
     passed = sum(1 for _, ok, _ in RESULTS if ok)

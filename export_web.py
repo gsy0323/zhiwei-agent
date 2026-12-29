@@ -27,9 +27,9 @@ TOP_SHAP = 10
 
 
 def _load():
-    from zhixi.data import load_processed
-    from zhixi.model import RiskModel, load_lots, load_metrics
-    from zhixi.rag import KnowledgeBase
+    from zhiwei.data import load_processed
+    from zhiwei.model import RiskModel, load_lots, load_metrics
+    from zhiwei.rag import KnowledgeBase
 
     model = RiskModel.load()
     X_raw, y, ts, pre = load_processed()

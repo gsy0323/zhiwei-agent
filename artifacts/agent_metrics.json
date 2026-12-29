@@ -1,0 +1,178 @@
+{
+  "generated_at": "2026-12-29T16:00:24+00:00",
+  "classification": {
+    "primary_cv": {
+      "pr_auc": 0.1746,
+      "roc_auc": 0.7123,
+      "recall": 0.3365,
+      "precision": 0.1989,
+      "f1": 0.25,
+      "balanced_accuracy": 0.6201,
+      "confusion": {
+        "tn": 1322,
+        "fp": 141,
+        "fn": 69,
+        "tp": 35
+      },
+      "threshold": 0.15,
+      "alarm_rate": 0.1123
+    },
+    "time_holdout": {
+      "pr_auc": 0.067,
+      "roc_auc": 0.5729,
+      "recall": 0.0,
+      "precision": 0.0,
+      "f1": 0.0,
+      "balanced_accuracy": 0.4966,
+      "confusion": {
+        "tn": 442,
+        "fp": 3,
+        "fn": 26,
+        "tp": 0
+      },
+      "threshold": 0.15,
+      "alarm_rate": 0.0064
+    }
+  },
+  "agent_execution": {
+    "tool_call_success_rate": 0.9474,
+    "retry_rate": 0.0789,
+    "task_completion_rate": 0.6667,
+    "n_tool_calls": 38,
+    "n_agent_runs": 6,
+    "runs_by_status": {
+      "completed": 4,
+      "waiting_confirmation": 2
+    },
+    "by_tool": [
+      {
+        "tool": "create_work_order",
+        "calls": 3,
+        "success_rate": 0.6667,
+        "avg_elapsed_ms": 8.33
+      },
+      {
+        "tool": "explain_failure",
+        "calls": 6,
+        "success_rate": 1.0,
+        "avg_elapsed_ms": 55.0
+      },
+      {
+        "tool": "get_sensor_data",
+        "calls": 6,
+        "success_rate": 1.0,
+        "avg_elapsed_ms": 5.33
+      },
+      {
+        "tool": "lookup_component_mapping",
+        "calls": 5,
+        "success_rate": 1.0,
+        "avg_elapsed_ms": 0.0
+      },
+      {
+        "tool": "predict_failure",
+        "calls": 6,
+        "success_rate": 1.0,
+        "avg_elapsed_ms": 101.0
+      },
+      {
+        "tool": "search_maintenance_manual",
+        "calls": 6,
+        "success_rate": 0.8333,
+        "avg_elapsed_ms": 2.5
+      },
+      {
+        "tool": "simulate_maintenance_decision",
+        "calls": 5,
+        "success_rate": 1.0,
+        "avg_elapsed_ms": 33.6
+      },
+      {
+        "tool": "verify_after_action",
+        "calls": 1,
+        "success_rate": 1.0,
+        "avg_elapsed_ms": 8.0
+      }
+    ]
+  },
+  "rag": {
+    "metric": "标注查询集的引用命中率",
+    "k": 3,
+    "n_cases": 6,
+    "citation_hit_rate": 1.0,
+    "top1_accuracy": 0.8333,
+    "details": [
+      {
+        "query": "设备维护 响应分级 异常 处置闭环",
+        "expected_citation": "01_设备维护总则与响应分级 · 3. 响应分级",
+        "retrieved_citations": [
+          "01_设备维护总则与响应分级 · 4. 处置闭环要求",
+          "01_设备维护总则与响应分级 · 3. 响应分级",
+          "01_设备维护总则与响应分级 · 1. 适用范围"
+        ],
+        "matched": true,
+        "rank": 2
+      },
+      {
+        "query": "刻蚀 薄膜设备 计划点检项目 每班次",
+        "expected_citation": "02_刻蚀与薄膜工序设备点检SOP · 2. 计划点检项目（每班次）",
+        "retrieved_citations": [
+          "02_刻蚀与薄膜工序设备点检SOP · 2. 计划点检项目（每班次）",
+          "02_刻蚀与薄膜工序设备点检SOP · 1. 目的",
+          "06_备件与工单管理规范 · 1. 工单必填要素"
+        ],
+        "matched": true,
+        "rank": 1
+      },
+      {
+        "query": "过程参数漂移 排查顺序 由外到内",
+        "expected_citation": "03_过程参数漂移排查指南 · 3. 排查顺序（由外到内）",
+        "retrieved_citations": [
+          "03_过程参数漂移排查指南 · 3. 排查顺序（由外到内）",
+          "03_过程参数漂移排查指南 · 1. 定义",
+          "03_过程参数漂移排查指南 · 2. 漂移 vs 噪声"
+        ],
+        "matched": true,
+        "rank": 1
+      },
+      {
+        "query": "设备停机检修 安全要求 上锁挂牌",
+        "expected_citation": "04_设备停机与安全规范 · 3. 安全要求",
+        "retrieved_citations": [
+          "04_设备停机与安全规范 · 3. 安全要求",
+          "04_设备停机与安全规范 · 4. 复机检查清单",
+          "04_设备停机与安全规范 · 1. 停机决策原则"
+        ],
+        "matched": true,
+        "rank": 1
+      },
+      {
+        "query": "良率异常批次 在制品处置 追溯",
+        "expected_citation": "05_良率异常批次处置与追溯 · 2. 在制品处置",
+        "retrieved_citations": [
+          "05_良率异常批次处置与追溯 · 2. 在制品处置",
+          "05_良率异常批次处置与追溯 · 1. 异常批次判定",
+          "05_良率异常批次处置与追溯 · 5. 复盘报告要素"
+        ],
+        "matched": true,
+        "rank": 1
+      },
+      {
+        "query": "备件与工单 优先级 响应时限",
+        "expected_citation": "06_备件与工单管理规范 · 3. 优先级与响应时限",
+        "retrieved_citations": [
+          "06_备件与工单管理规范 · 3. 优先级与响应时限",
+          "06_备件与工单管理规范 · 4. 工单关闭条件",
+          "06_备件与工单管理规范 · 5. 工单数据分析"
+        ],
+        "matched": true,
+        "rank": 1
+      }
+    ]
+  },
+  "notes": {
+    "classification": "来自 SECOM 批次级异常标签，不等同于部件级诊断准确率",
+    "rag": "引用正确率使用人工标注的查询—SOP 章节集合计算",
+    "task_completion": "来自 agent_runs 中 status=completed 的运行占比"
+  }
+}

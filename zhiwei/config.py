@@ -10,8 +10,11 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 DATA_DIR = PROJECT_ROOT / "data"
 RAW_DIR = DATA_DIR / "raw"
-ARTIFACTS_DIR = PROJECT_ROOT / "artifacts"
+ARTIFACTS_DIR = Path(os.getenv("ZHIWEI_ARTIFACTS_DIR", str(PROJECT_ROOT / "artifacts")))
 KNOWLEDGE_DIR = PROJECT_ROOT / "knowledge"
+CONFIG_DIR = PROJECT_ROOT / "config"
+PARAMETER_PROFILE_CONFIG = CONFIG_DIR / "parameter_profiles.json"
+PATTERN_TEMPLATE_CONFIG = CONFIG_DIR / "pattern_templates.json"
 TRACE_DIR = ARTIFACTS_DIR / "traces"
 
 for _d in (DATA_DIR, RAW_DIR, ARTIFACTS_DIR, TRACE_DIR):
@@ -20,8 +23,12 @@ for _d in (DATA_DIR, RAW_DIR, ARTIFACTS_DIR, TRACE_DIR):
 MODEL_PATH = ARTIFACTS_DIR / "risk_model.joblib"
 PREPROCESS_PATH = ARTIFACTS_DIR / "preprocess.joblib"
 METRICS_PATH = ARTIFACTS_DIR / "metrics.json"
-# 部署到云平台时可以用环境变量 ZHIXI_DB_PATH 指向可写的持久化目录
-DB_PATH = Path(os.getenv("ZHIXI_DB_PATH", str(ARTIFACTS_DIR / "workorders.db")))
+MAPPING_PATH = ARTIFACTS_DIR / "parameter_component_mapping.json"
+PATTERNS_PATH = ARTIFACTS_DIR / "anomaly_patterns.json"
+AGENT_METRICS_PATH = ARTIFACTS_DIR / "agent_metrics.json"
+RAG_EVAL_PATH = ARTIFACTS_DIR / "rag_eval_set.json"
+# 部署到云平台时可以用环境变量 ZHIWEI_DB_PATH 指向可写的持久化目录
+DB_PATH = Path(os.getenv("ZHIWEI_DB_PATH", str(ARTIFACTS_DIR / "workorders.db")))
 
 # SECOM 官方下载地址（CC BY 4.0）
 SECOM_URL = "https://archive.ics.uci.edu/static/public/179/secom.zip"
@@ -40,6 +47,8 @@ class BusinessParams:
     # 立即停机属于「非计划停机」，需紧急调配备件与维修人力，实际成本高于可计划的停机。
     # 工业实践里非计划停机成本通常比计划停机高 20%~40%，这里取 1.3。
     emergency_stop_multiplier: float = 1.3
+    order_urgency: float = 0.5         # 0=普通订单，1=高紧急度订单
+    urgency_penalty: float = 12000.0   # 满紧急度下的最大延期影响（演示假设）
 
 
 @dataclass
@@ -48,8 +57,9 @@ class AgentParams:
 
     risk_threshold: float = 0.5   # 触发维修决策的风险阈值（训练后由模型指标覆盖）
     max_retries: int = 2          # 工具失败重试次数
-    top_k_features: int = 8       # 解释时展示的关键信号数
+    top_k_features: int = 24      # 归因与部件映射使用的前序关键信号数
     top_k_evidence: int = 3       # RAG 返回的维修依据条数
+    top_n_mapping_features: int = 30
 
 
 def llm_settings() -> dict:
@@ -58,7 +68,7 @@ def llm_settings() -> dict:
     return {
         "api_key": os.getenv("OPENAI_API_KEY") or os.getenv("DASHSCOPE_API_KEY") or "",
         "base_url": os.getenv("OPENAI_BASE_URL", ""),
-        "model": os.getenv("ZHIXI_LLM_MODEL", "qwen-plus"),
+        "model": os.getenv("ZHIWEI_LLM_MODEL", "qwen-plus"),
     }
 
 

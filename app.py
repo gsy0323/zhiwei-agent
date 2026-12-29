@@ -17,13 +17,14 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
-from zhixi import db
-from zhixi.config import llm_enabled
-from zhixi.graph import build_graph, invoke, new_thread, resume, snapshot
-from zhixi.model import PR_CURVE_PATH, load_metrics
-from zhixi.tools import Toolbox
+from zhiwei import db
+from zhiwei.config import llm_enabled
+from zhiwei.evaluation import evaluate_audit, evaluate_rag
+from zhiwei.graph import build_graph, invoke, new_thread, resume, snapshot
+from zhiwei.model import PR_CURVE_PATH, load_metrics
+from zhiwei.tools import Toolbox
 
-st.set_page_config(page_title="智维Agent · 设备维保决策智能体", page_icon="🏭", layout="wide")
+st.set_page_config(page_title="智维Agent · 半导体工序异常诊断智能体", page_icon="🏭", layout="wide")
 
 # Streamlit 新旧版本对宽度参数名不同，这里做一次兼容。
 try:
@@ -40,14 +41,14 @@ _WC = {"width": "content"} if _NEW_W else {"use_container_width": False}
 # 默认**不设口令**，任何人打开链接即可使用。
 # 若比赛要求提交账号密码，只需配置其中之一即可自动启用口令门：
 #   1. Streamlit / Hugging Face 的 secrets 里加 password = "你的口令"
-#   2. 或设置环境变量 ZHIXI_PASSWORD
+#   2. 或设置环境变量 ZHIWEI_PASSWORD
 def _access_password() -> str:
     try:
         if "password" in st.secrets:
             return str(st.secrets["password"])
     except Exception:
         pass
-    return os.getenv("ZHIXI_PASSWORD", "")
+    return os.getenv("ZHIWEI_PASSWORD", "")
 
 
 def require_login() -> None:
@@ -56,7 +57,7 @@ def require_login() -> None:
         return
 
     st.markdown("## 🏭 智维Agent")
-    st.caption("面向工序设备的多模态故障诊断与自主维保决策智能体 · 评审专用入口")
+    st.caption("面向半导体工序异常诊断与维保决策的演示智能体 · 评审专用入口")
     with st.form("login"):
         given = st.text_input("访问口令", type="password", placeholder="请输入评审访问口令")
         submitted = st.form_submit_button("进入系统", type="primary")
@@ -350,7 +351,7 @@ def render_banner(chips: list[str]) -> None:
             <div class="zx-title">智维Agent</div>
             <div class="zx-live"><span class="zx-dot"></span>模型已加载 · 可交互</div>
           </div>
-          <div class="zx-sub">从“设备报警”到“诊断—决策—工单—复盘”的完整闭环。
+          <div class="zx-sub">面向“半导体工序异常诊断”的演示闭环：异常发现—原因归因—可能部件核查—模拟决策—模拟工单—模拟复测。
             数据来源：UCI SECOM 半导体前道工序数据集（1567 批次 × 591 路工艺信号，CC BY 4.0）。
             变量为匿名过程测量点，已按相关性聚为 12 个工序信号簇（工序站 A–L）。</div>
           <div class="zx-chips">{chip_html}</div>
@@ -366,7 +367,7 @@ st.markdown(THEME_CSS, unsafe_allow_html=True)
 # ------------------------------------------------------------------ 侧边栏
 with st.sidebar:
     st.title("🏭 智维Agent")
-    st.caption("面向工序设备的多模态故障诊断与自主维保决策智能体")
+    st.caption("半导体工序异常诊断与维保决策智能体 · 演示模拟")
 
     st.subheader("模型")
     if metrics:
@@ -395,6 +396,7 @@ with st.sidebar:
     )
     b.repair_hours = st.number_input("计划检修工时（小时）", 0.1, 48.0, b.repair_hours, 0.5)
     b.shift_hours = st.number_input("班次剩余时间（小时）", 0.5, 24.0, b.shift_hours, 0.5)
+    b.order_urgency = st.slider("订单紧急度", 0.0, 1.0, b.order_urgency, 0.05)
     b.rework_recovery_ratio = st.slider(
         "异常批次返工可挽回比例", 0.0, 0.95, b.rework_recovery_ratio, 0.05
     )
@@ -413,9 +415,9 @@ with st.sidebar:
         ["（不注入）", "search_maintenance_manual", "predict_failure", "simulate_maintenance_decision"],
     )
     if fail_target != "（不注入）":
-        os.environ["ZHIXI_DEMO_FAIL_FIRST_CALL"] = fail_target
+        os.environ["ZHIWEI_DEMO_FAIL_FIRST_CALL"] = fail_target
     else:
-        os.environ.pop("ZHIXI_DEMO_FAIL_FIRST_CALL", None)
+        os.environ.pop("ZHIWEI_DEMO_FAIL_FIRST_CALL", None)
 
     if st.button("清空工单库", **_W):
         db.clear_all()
@@ -702,9 +704,17 @@ with tab_decision:
             f"**动作**：{proposal.get('action')}  \n"
             f"**工序站**：{proposal.get('station')}　**优先级**：{proposal.get('priority')}　"
             f"**负责人**：{proposal.get('owner')}　**预计工时**：{proposal.get('repair_hours')} 小时  \n"
+            f"**异常模式**：{proposal.get('pattern_name') or '—'}　"
+            f"**严重度**：{proposal.get('severity') or '—'}　"
+            f"**映射状态**：{proposal.get('mapping_status') or '—'}  \n"
+            f"**可能部件**：{'、'.join(proposal.get('possible_components') or []) or '—'}  \n"
             f"**备件**：{proposal.get('spare_parts') or '—'}  \n"
             f"**决策依据**：{proposal.get('evidence_summary')}"
         )
+        if proposal.get("checklist"):
+            st.markdown("**核查清单**")
+            for item in proposal["checklist"]:
+                st.markdown(f"- {item}")
 
     if next_nodes and "human_review" in next_nodes:
         st.divider()
@@ -729,17 +739,25 @@ with tab_decision:
         st.success("本轮流程已结束（无待确认事项）。")
 
     st.divider()
-    st.subheader("工单台账（SQLite 业务数据库）")
+    st.subheader("演示模拟工单台账")
     if orders.empty:
         st.info("暂无工单。")
     else:
         st.dataframe(orders, hide_index=True, **_W)
         done = st.selectbox("选择要关闭的工单", ["（不操作）"] + orders["code"].tolist())
         if done != "（不操作）":
-            note = st.text_input("复测结论", value="复机后信号回落至基线，风险概率已降至阈值以下")
-            if st.button("标记为已完成并写入复盘记录"):
-                db.close_work_order(done, note)
-                st.success(f"{done} 已关闭")
+            c_after, c_note = st.columns([1, 2])
+            after_risk = c_after.number_input(
+                "录入模拟复测风险概率", 0.0, 1.0, 0.05, 0.01, format="%.2f"
+            )
+            note = c_note.text_input(
+                "复测备注", value="模拟复测：停机检修后风险回落至阈值以下"
+            )
+            if st.button("运行演示模拟复测并写入复盘"):
+                result = toolbox.verify_after_action(
+                    done, after_risk=after_risk, note=note
+                )
+                st.success(result["review_report"])
                 st.rerun()
 
 
@@ -802,4 +820,29 @@ with tab_eval:
             f"“高”档的异常率约为基准不良率（{metrics['base_rate']:.1%}）的 "
             f"{lots[lots['level'] == '高']['y_true'].mean() / metrics['base_rate']:.1f} 倍，"
             "说明风险排序有效；绝对准确率受 SECOM 本身的可分性限制。"
+        )
+
+        st.divider()
+        st.subheader("Agent 可验证指标")
+        audit_metrics = evaluate_audit(toolbox.db_path)
+        rag_metrics = evaluate_rag(toolbox.kb)
+        c1, c2, c3, c4 = st.columns(4)
+        c1.metric(
+            "工具调用成功率",
+            "—" if audit_metrics["tool_call_success_rate"] is None
+            else f"{audit_metrics['tool_call_success_rate']:.1%}",
+        )
+        c2.metric(
+            "任务完成率",
+            "—" if audit_metrics["task_completion_rate"] is None
+            else f"{audit_metrics['task_completion_rate']:.1%}",
+        )
+        c3.metric(
+            "RAG 引用命中率@3",
+            f"{rag_metrics['citation_hit_rate']:.1%}",
+        )
+        c4.metric("审计工具调用数", f"{audit_metrics['n_tool_calls']} 次")
+        st.caption(
+            "模型 Precision / Recall / F1 / PR-AUC 见上方；工具与任务指标来自 SQLite 审计库，"
+            "RAG 引用指标来自人工标注的查询—SOP 章节集。"
         )

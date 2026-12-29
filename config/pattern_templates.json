@@ -1,0 +1,30 @@
+{
+  "schema_version": "1.0",
+  "notice": "模式字段由工序信号簇、演示映射配置和规则模板生成，仅用于半导体工序异常诊断演示；严重度、预计工时和可能部件均需在真实设备数据上验证。",
+  "modes": {
+    "multi_signal": {
+      "pattern_name": "多参数联动异常",
+      "severity": "高",
+      "severity_score": 0.9,
+      "estimated_hours": 2.5,
+      "disposition_plan": ["立即隔离关联批次并停止自动放行", "按参数组并行核查传感器、执行器与公共供电", "完成处置后使用同口径信号复测并记录残差"],
+      "rag_terms": "多参数 联动 异常 漂移 可能部件 核查清单 处置预案"
+    },
+    "sudden_jump": {
+      "pattern_name": "单点突发跳变异常",
+      "severity": "高",
+      "severity_score": 0.82,
+      "estimated_hours": 1.5,
+      "disposition_plan": ["复核原始采样值并排除采集瞬时故障", "检查对应接线、端子、传感器及执行器反馈", "确认跳变未复现后方可解除隔离"],
+      "rag_terms": "突发 跳变 噪声 信号 核查 处置步骤 复测"
+    },
+    "single_signal": {
+      "pattern_name": "单点持续偏离异常",
+      "severity": "中",
+      "severity_score": 0.62,
+      "estimated_hours": 1.0,
+      "disposition_plan": ["确认偏差是否持续并比对相邻测点", "按由外到内顺序检查零点、接线和传感器", "处置后连续观察并复核风险概率"],
+      "rag_terms": "单参数 持续 漂移 零点 校验 点检 复测 放行"
+    }
+  }
+}

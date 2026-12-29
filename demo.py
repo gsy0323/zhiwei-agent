@@ -16,8 +16,8 @@ import argparse
 import json
 import os
 
-from zhixi.graph import HAS_INTERRUPT, build_graph, invoke, new_thread, resume, snapshot
-from zhixi.tools import Toolbox
+from zhiwei.graph import HAS_INTERRUPT, build_graph, invoke, new_thread, resume, snapshot
+from zhiwei.tools import Toolbox
 
 BAR = "─" * 78
 
@@ -54,7 +54,7 @@ def main() -> None:
     args = ap.parse_args()
 
     if args.fail_first:
-        os.environ["ZHIXI_DEMO_FAIL_FIRST_CALL"] = args.fail_first
+        os.environ["ZHIWEI_DEMO_FAIL_FIRST_CALL"] = args.fail_first
 
     print("正在加载模型、知识库与业务数据库…")
     toolbox = Toolbox.build()
@@ -81,6 +81,11 @@ def main() -> None:
         print(f"\n{BAR}\n⏸  已暂停，等待人工确认（LangGraph interrupt）\n{BAR}")
         print(f"建议动作：{prop.get('action')}")
         print(f"优先级：{prop.get('priority')}｜工序站：{prop.get('station')}｜负责人：{prop.get('owner')}")
+        print(f"异常模式：{prop.get('pattern_name')}｜严重度：{prop.get('severity')}")
+        print(f"映射状态：{prop.get('mapping_status')}")
+        print(f"可能部件：{'、'.join(prop.get('possible_components') or []) or '—'}")
+        for idx, item in enumerate(prop.get("checklist") or [], start=1):
+            print(f"  核查 {idx}：{item}")
         if not HAS_INTERRUPT:
             print("当前 langgraph 版本不支持 interrupt，跳过人工确认环节。")
             state = dict(snap["values"])
@@ -98,7 +103,7 @@ def main() -> None:
 
     wo = state.get("work_order")
     if wo:
-        print(f"\n{BAR}\n业务数据库新增工单\n{BAR}")
+        print(f"\n{BAR}\n演示模拟工单（不连接真实机台）\n{BAR}")
         for k in ["code", "lot_id", "station", "priority", "risk", "action", "owner",
                   "spare_parts", "due_at", "status"]:
             print(f"  {k:<12}: {wo.get(k)}")

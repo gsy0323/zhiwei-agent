@@ -24,7 +24,7 @@ class Contribution:
 
 class Explainer:
     def __init__(self, model, X_train: pd.DataFrame):
-        """model: zhixi.model.RiskModel；X_train: 预处理后的训练集特征。"""
+        """model: zhiwei.model.RiskModel；X_train: 预处理后的训练集特征。"""
 
         self.model = model
         self.feature_names = list(model.feature_names)
@@ -47,9 +47,11 @@ class Explainer:
             from sklearn.linear_model import LogisticRegression
 
             Z = ((self.X_train - self.mean) / self.std).to_numpy()
-            y = _pseudo_labels(self.X_train)
+            # 代理模型只抽取 n 行，特征矩阵必须使用相同索引，避免样本数不一致。
+            idx = _pseudo_indices(len(self.X_train), n=400, seed=0)
+            y = _pseudo_labels(self.X_train.iloc[idx])
             lr = LogisticRegression(max_iter=2000, class_weight="balanced")
-            lr.fit(Z, y)
+            lr.fit(Z[idx], y)
             self._coef = pd.Series(lr.coef_[0], index=self.feature_names)
 
     def contributions(self, X_raw: pd.DataFrame, row_index: int, top_k: int = 8) -> list[Contribution]:
@@ -93,12 +95,15 @@ class Explainer:
         return sorted(agg.items(), key=lambda kv: -kv[1])
 
 
+def _pseudo_indices(size: int, n: int = 400, seed: int = 0) -> np.ndarray:
+    rng = np.random.default_rng(seed)
+    return np.sort(rng.choice(size, size=min(n, size), replace=False))
+
+
 def _pseudo_labels(X_train: pd.DataFrame, n: int = 400, seed: int = 0) -> np.ndarray:
     """代理模型没有真实标签时的近似：用风险模型预测作为软标签。"""
 
-    rng = np.random.default_rng(seed)
-    idx = rng.choice(len(X_train), size=min(n, len(X_train)), replace=False)
-    return (np.abs(_zscore(X_train.iloc[idx])) > 2.5).sum(axis=1).to_numpy() > 0
+    return (np.abs(_zscore(X_train)) > 2.5).sum(axis=1).to_numpy() > 0
 
 
 def _zscore(df: pd.DataFrame) -> pd.DataFrame:

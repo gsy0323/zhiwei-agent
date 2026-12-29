@@ -1,8 +1,10 @@
-# 智维Agent —— 面向工序设备的多模态故障诊断与自主维保决策智能体
+# 智维Agent —— 面向半导体工序异常诊断与维保决策的智能体
 
-一句话介绍：面向制造企业设备维保依赖人工经验、故障预警与维修执行脱节的问题，
+一句话介绍：面向半导体制造中工序异常发现、原因追溯与维保决策脱节的问题，
 构建融合**工业风险预测模型**、**可解释性分析**、**设备维修知识库**和**大模型工具调用**的维保智能体，
-实现从异常监测、故障诊断、原因解释、维修决策到**工单生成与效果复核**的自主闭环。
+实现从异常监测、工序异常诊断、原因解释、可能部件核查、维修决策到**演示模拟工单与复测复盘**的闭环。
+
+> 赛道与事实边界：本项目始终定位为“**半导体工序异常诊断**”，不表述为“设备故障分类”。SECOM 信号匿名、没有部件级故障标签，因此部件映射是演示配置；工单写入本地演示库，工单执行和复测均为演示模拟，不代表真实机台操作或维修效果。
 
 > 数据来源：UCI SECOM 半导体前道工序数据集（id=179，1567 批次 × 591 路工艺信号，CC BY 4.0）。
 > 本项目不是"聊天机器人套壳"：每一次诊断都是真实的 Python 工具调用，每个结论都能追溯到具体批次、具体信号、具体知识条目。
@@ -16,8 +18,10 @@ pip install -r requirements.txt
 
 python setup_data.py        # 下载并解压 SECOM（也可用 --zip 指定本地压缩包）
 python train_model.py       # 训练风险模型，生成 artifacts/
+python build_artifacts.py   # 生成 Top-30 参数部件映射与异常模式库
 python demo.py              # 命令行端到端演示（含人工确认、工单落库）
 streamlit run app.py        # 图形界面演示
+python evaluate_agent.py    # 生成模型、工具执行、RAG 引用指标
 ```
 
 只用到 CPU，无需 GPU，无需联网（除非首次下载数据集），无需任何 API Key。
@@ -27,11 +31,13 @@ streamlit run app.py        # 图形界面演示
 ## 2. 目录结构
 
 ```
-zhixi-agent/
+zhiwei-agent/
 ├── app.py                    Streamlit 演示界面（监控 / 轨迹 / 决策 / 知识库 / 评估）
 ├── demo.py                   命令行端到端演示，适合现场答辩
 ├── setup_data.py             下载并解压 SECOM 数据集
 ├── train_model.py            训练并评估风险模型
+├── build_artifacts.py        生成 Top-30 映射表与异常模式库
+├── evaluate_agent.py         生成模型、工具与 RAG 指标
 ├── requirements.txt
 ├── .env.example              LLM 与演示开关的配置样例
 ├── knowledge/                维修知识库（6 篇 SOP，供 RAG 检索）
@@ -41,14 +47,21 @@ zhixi-agent/
 │   ├── 04_设备停机与安全规范.md
 │   ├── 05_良率异常批次处置与追溯.md
 │   └── 06_备件与工单管理规范.md
-├── zhixi/                    智能体代码包
+├── config/                   可审阅、可替换的 JSON 规则配置
+│   ├── parameter_profiles.json   参数组→可能部件→核查动作→SOP
+│   └── pattern_templates.json    模式严重度、预案、工时与检索词
+├── zhiwei/                    智能体代码包
 │   ├── config.py             路径、业务参数、LLM 配置
 │   ├── data.py               SECOM 加载、缺失值处理、按相关性聚类出"工序站"
 │   ├── model.py              自助采样集成模型、阈值、指标、批次评分
 │   ├── explain.py            SHAP 可解释性（缺 SHAP 时退化为线性代理模型）
 │   ├── rag.py                维修知识库检索（TF-IDF / FAISS 双后端）
 │   ├── db.py                 工单数据库（SQLite）
-│   ├── tools.py              6 个可被智能体真实调用的工具
+│   ├── tools.py              工具调用、参数映射、工单与复测
+│   ├── mapping.py            Top-30 参数 → 可能部件 → 核查动作 → SOP
+│   ├── patterns.py           异常模式库与联合 RAG query
+│   ├── decision.py           A/B/C 确定性期望代价计算
+│   ├── evaluation.py         工具成功率、完成率、RAG 引用命中率
 │   ├── planner.py            意图解析与结论生成（LLM 可选 + 离线规则兜底）
 │   └── graph.py              LangGraph 主图：状态、分支、人工确认、失败重试
 ├── data/raw/                 secom.data、secom_labels.data
@@ -59,18 +72,22 @@ zhixi-agent/
 
 ## 3. 系统架构
 
-### 3.1 主 Agent + 6 个工具
+### 3.1 主 Agent + 8 个工具
 
-不做"七八个 Agent 互相聊天"这种在赛场上很难讲清楚的结构，而是**一个主 Agent + 6 个真实工具**：
+系统仍采用一个主 Agent，不采用多个 Agent 互相聊天的不透明结构；新增映射、模式匹配、复测与审计后共有 8 个可验证工具：
 
 | 工具 | 作用 | 实现位置 |
 |---|---|---|
 | `get_sensor_data(lot_id)` | 查询批次的工艺信号快照，计算相对训练分布的标准分偏差 | `tools.py` |
 | `predict_failure(lot_id)` | 调用风险模型，输出异常概率、等级、触发阈值 | `tools.py` + `model.py` |
 | `explain_failure(lot_id)` | SHAP 解释：是哪几路信号把风险推高、归属哪个工序站 | `tools.py` + `explain.py` |
+| `lookup_component_mapping(lot_id, explanation)` | 用 Top-30 信号查映射表，输出可能部件、核查清单、异常模式与联合 RAG query | `tools.py` + `mapping.py` + `patterns.py` |
 | `search_maintenance_manual(query)` | 检索维修知识库，返回带出处的维修依据 | `tools.py` + `rag.py` |
-| `simulate_maintenance_decision(lot_id)` | 模拟"立即检修 / 延时检修 / 继续生产"三种方案的期望代价 | `tools.py` |
-| `create_work_order(...)` | 在业务数据库中真实新增维修工单 | `tools.py` + `db.py` |
+| `simulate_maintenance_decision(...)` | 按风险、严重度、订单紧急度、停机成本与处置时长确定性计算 A/B/C 方案 | `tools.py` + `decision.py` |
+| `create_work_order(...)` | 仅凭已确认的审批单新增含机台、模式和核查清单的工单 | `tools.py` + `db.py` |
+| `verify_after_action(...)` | 比较处置前后风险，判定复测结果并写入复盘 | `tools.py` + `db.py` |
+
+> 映射表状态说明：SECOM 官方未公开匿名变量的真实物理含义，因此 `build_artifacts.py` 默认生成 `demonstration` 映射，界面会显示“演示映射（待设备点表核验）”。正式部署时应使用有设备点表、PLC 变量表或维修记录依据的映射替换。
 
 ### 3.2 LangGraph 执行图
 
@@ -93,7 +110,7 @@ START → parse_intent ─┬─ scan_stream ───────────�
 图上直接体现了比赛要求的六件事：
 
 1. **能看到每一步干了什么** —— 执行轨迹记录了工具名、参数、返回、耗时、第几次调用；
-2. **真正调用自己写的 Python 函数** —— 6 个工具都是普通 Python 函数，返回结构化结果；
+2. **真正调用自己写的 Python 函数** —— 8 个工具都是普通 Python 函数，返回结构化结果并写入 SQLite 审计库；
 3. **条件分支** —— 风险高低走不同路径；人工同意与否走不同路径；
 4. **保留任务状态** —— `AgentState` + `MemorySaver` 检查点，按 `thread_id` 恢复；
 5. **人工确认** —— `human_review` 节点用 LangGraph `interrupt()` 暂停，界面点"确认"后 `Command(resume=...)` 继续；
@@ -217,7 +234,7 @@ START → parse_intent ─┬─ scan_stream ───────────�
 ```bash
 OPENAI_API_KEY=sk-xxx
 OPENAI_BASE_URL=https://api.deepseek.com/v1     # 或 dashscope 兼容模式地址
-ZHIXI_LLM_MODEL=deepseek-chat
+ZHIWEI_LLM_MODEL=deepseek-chat
 ```
 
 设置后，意图解析与最终结论由大模型生成；**关键判断（风险值、阈值、工单内容）仍由确定性代码产出**，
@@ -248,13 +265,13 @@ AI4I 讲清楚机理，SECOM 证明鲁棒性。
 （`app.py` 的 `_access_password()`）：
 
 1. Streamlit / Hugging Face 的 secrets 里加 `password = "你的口令"`；
-2. 或设置环境变量 `ZHIXI_PASSWORD`。
+2. 或设置环境变量 `ZHIWEI_PASSWORD`。
 
 本地验证：
 
 ```bash
-set ZHIXI_PASSWORD=你的口令      # Windows
-export ZHIXI_PASSWORD=你的口令   # macOS / Linux
+set ZHIWEI_PASSWORD=你的口令      # Windows
+export ZHIWEI_PASSWORD=你的口令   # macOS / Linux
 streamlit run app.py
 ```
 
@@ -263,11 +280,11 @@ streamlit run app.py
 ```bash
 pip install huggingface_hub
 python deploy_to_hf.py --stage-only                 # 先生成部署包，检查内容
-python deploy_to_hf.py --repo-id 用户名/zhixi-agent --token hf_xxx
+python deploy_to_hf.py --repo-id 用户名/zhiwei-agent --token hf_xxx
 ```
 
 部署包生成在 `deploy/hf-space/`（约 7.6 MB，含数据与模型，开箱即用）。
-上传成功后访问 `https://huggingface.co/spaces/用户名/zhixi-agent` 即可，默认无需口令。
+上传成功后访问 `https://huggingface.co/spaces/用户名/zhiwei-agent` 即可，默认无需口令。
 若需要口令，在 Space 的 **Settings → Variables and secrets** 里新增名为 `password`
 的 Secret，保存后自动重启生效。
 
@@ -286,8 +303,8 @@ password = "你的口令"
 ### 9.4 方式三：任意云主机 / 容器平台
 
 ```bash
-docker build -t zhixi-agent .
-docker run -p 8501:8501 -e ZHIXI_PASSWORD=你的口令 zhixi-agent
+docker build -t zhiwei-agent .
+docker run -p 8501:8501 -e ZHIWEI_PASSWORD=你的口令 zhiwei-agent
 ```
 
 `Dockerfile` 已配置健康检查与 0.0.0.0 监听，可直接部署到阿里云、腾讯云、Railway、Render 等平台。
@@ -301,7 +318,7 @@ python selftest.py      # 22 项自检，全绿再交
 并把工单库清空，让评委从干净状态开始：
 
 ```bash
-python -c "from zhixi import db; db.clear_all()"
+python -c "from zhiwei import db; db.clear_all()"
 ```
 
 ---

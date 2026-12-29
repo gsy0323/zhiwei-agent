@@ -69,7 +69,7 @@ def parse_intent_rule(question: str, lot_ids: list[str], latest_lot: str) -> dic
 
 def parse_intent_llm(question: str, lot_ids: list[str], latest_lot: str) -> dict | None:
     sys = (
-        "你是一个制造业设备维保智能体的意图解析模块。"
+        "你是一个半导体工序异常诊断与维保决策智能体的意图解析模块。"
         "请把用户问题解析为 JSON："
         '{"intent": "diagnose|scan|retrieve|explain|decision", "lot_id": "LOT-xxxx 或空字符串"}。'
         f"可选批次示例：{', '.join(lot_ids[:5])}；最新批次是 {latest_lot}。"
@@ -104,6 +104,8 @@ def compose_report_rule(state: dict) -> str:
     prop = state.get("proposal") or {}
     decision = state.get("decision") or {}
     expl = state.get("explanation") or {}
+    mapping = state.get("component_mapping") or {}
+    pattern = state.get("pattern") or {}
     scan = state.get("scan") or {}
 
     if scan and not risk:
@@ -133,6 +135,19 @@ def compose_report_rule(state: dict) -> str:
         )
         lines.append(f"主要异常信号：{top}")
         lines.append(f"定位工序站：{expl.get('suspected_station', '-')}")
+    if mapping:
+        components = "、".join(
+            c["component"] for c in mapping.get("possible_components", [])[:3]
+        )
+        lines.append(f"可能部件：{components or '-'}（{mapping.get('status_label', '待核验')}）")
+        checklist = mapping.get("checklist", [])
+        if checklist:
+            lines.append("核查清单：" + "；".join(checklist[:4]))
+    if pattern:
+        lines.append(
+            f"异常模式：{pattern.get('pattern_name', '-')}｜严重度：{pattern.get('severity', '-')}"
+            f"｜预计处置：{pattern.get('estimated_hours', '-')} 小时"
+        )
     if decision:
         best = next(
             (o for o in decision.get("options", []) if o["id"] == decision.get("recommended")), None
@@ -154,12 +169,16 @@ def compose_report_rule(state: dict) -> str:
     wo = state.get("work_order")
     if wo:
         lines.append(
-            f"工单状态：{wo['code']} 已写入业务数据库，状态「{wo['status']}」，计划完成 {wo['due_at']}"
+            f"演示模拟工单：{wo['code']} 已写入本地演示库，模拟状态「{wo['status']}」，"
+            f"计划完成 {wo['due_at']}；不连接真实机台，也不执行真实派工"
         )
     approval = state.get("approval")
     if approval and approval.get("approved") is False:
         lines.append("人工确认结果：工程师选择不自动派工，已记录并转人工处理。")
-    lines.append("说明：风险概率为统计估计，决策结果为基于假设参数的模拟估算，不代表真实企业收益。")
+    lines.append(
+        "说明：本系统定位为半导体工序异常诊断；风险概率为统计估计，"
+        "可能部件为演示映射，工单与复测为演示模拟，不代表真实故障分类或企业收益。"
+    )
     return "\n".join(lines)
 
 
@@ -170,6 +189,8 @@ def compose_report(state: dict) -> tuple[str, bool]:
         "lot_id": state.get("lot_id"),
         "risk": state.get("risk"),
         "explanation": state.get("explanation"),
+        "component_mapping": state.get("component_mapping"),
+        "pattern": state.get("pattern"),
         "evidence": state.get("evidence"),
         "decision": state.get("decision"),
         "proposal": state.get("proposal"),
@@ -177,9 +198,11 @@ def compose_report(state: dict) -> tuple[str, bool]:
         "approval": state.get("approval"),
     }
     sys = (
-        "你是半导体制造企业的设备维保智能体。请基于给定的事实数据，"
+        "你是半导体工序异常诊断与维保决策智能体。请基于给定的事实数据，"
         "用简洁、专业、可执行的中文生成一段维保结论，包含：风险判断、异常定位、"
-        "推荐动作、决策依据、工单状态。不得编造未给出的数据，不要使用夸张表述。"
+        "可能部件及映射状态、核查清单、推荐动作、决策依据、工单状态。"
+        "所有金额、成本、概率和方案排序均来自给定的确定性计算结果，禁止重新估算或修改；"
+        "映射未验证时必须写明“可能部件、待核验”。不得编造未给出的数据，不要使用夸张表述。"
     )
     text = call_llm(
         [

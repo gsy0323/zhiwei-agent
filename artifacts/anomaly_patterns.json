@@ -1,0 +1,1416 @@
+{
+  "schema_version": "1.0",
+  "mapping_status": "demonstration",
+  "verified": false,
+  "notice": "模式字段由工序信号簇、演示映射配置和规则模板生成，仅用于半导体工序异常诊断演示；严重度、预计工时和可能部件均需在真实设备数据上验证。",
+  "source": "config/pattern_templates.json + 参数部件映射",
+  "patterns": [
+    {
+      "pattern_id": "A-multi_signal",
+      "station": "工序站A",
+      "mode_id": "multi_signal",
+      "pattern_name": "多参数联动异常",
+      "severity": "高",
+      "severity_score": 0.9,
+      "possible_components": [
+        "真空泵及控制单元",
+        "压力传感器与变送器",
+        "腔门密封与真空管路",
+        "温度传感器或热电偶",
+        "加热器与固态继电器",
+        "温控器与补偿线路",
+        "模拟量采集模块",
+        "供电与接地回路",
+        "信号线束和端子",
+        "位置传感器或编码器",
+        "伺服或步进驱动",
+        "机械传动机构",
+        "射频匹配网络",
+        "射频电源与电缆接头",
+        "腔体电极与绝缘件",
+        "质量流量控制器（MFC）",
+        "气路阀门与管路",
+        "流量传感器及信号线"
+      ],
+      "checklist": [
+        "检查泵运行反馈和转速",
+        "排查泵温、振动及负载异常",
+        "对照标准表校验零点",
+        "检查取压管堵塞或冷凝",
+        "检查门封与 O 型圈",
+        "执行保压和泄漏检查",
+        "核对传感器读数与相邻测点",
+        "检查接头松动、污染和信号跳变",
+        "确认加热输出与设定值一致",
+        "检查继电器触点及供电回路"
+      ],
+      "disposition_plan": [
+        "立即隔离关联批次并停止自动放行",
+        "按参数组并行核查传感器、执行器与公共供电",
+        "完成处置后使用同口径信号复测并记录残差"
+      ],
+      "estimated_hours": 2.5,
+      "sop_citations": [
+        "02_刻蚀与薄膜工序设备点检SOP · 4. 处置步骤",
+        "03_过程参数漂移排查指南 · 4. 多变量异常的判读",
+        "06_备件与工单管理规范 · 2. 常见备件与更换判据",
+        "02_刻蚀与薄膜工序设备点检SOP · 3. 关键参数漂移的常见原因",
+        "03_过程参数漂移排查指南 · 3. 排查顺序（由外到内）",
+        "03_过程参数漂移排查指南 · 2. 漂移 vs 噪声",
+        "04_设备停机与检修安全规范 · 3. 安全要求",
+        "04_设备停机与检修安全规范 · 2. 停机前准备"
+      ],
+      "rag_terms": "多参数 联动 异常 漂移 可能部件 核查清单 处置预案",
+      "mapping_status": "demonstration",
+      "mapping_verified": false
+    },
+    {
+      "pattern_id": "A-sudden_jump",
+      "station": "工序站A",
+      "mode_id": "sudden_jump",
+      "pattern_name": "单点突发跳变异常",
+      "severity": "高",
+      "severity_score": 0.82,
+      "possible_components": [
+        "真空泵及控制单元",
+        "压力传感器与变送器",
+        "腔门密封与真空管路",
+        "温度传感器或热电偶",
+        "加热器与固态继电器",
+        "温控器与补偿线路",
+        "模拟量采集模块",
+        "供电与接地回路",
+        "信号线束和端子",
+        "位置传感器或编码器",
+        "伺服或步进驱动",
+        "机械传动机构",
+        "射频匹配网络",
+        "射频电源与电缆接头",
+        "腔体电极与绝缘件",
+        "质量流量控制器（MFC）",
+        "气路阀门与管路",
+        "流量传感器及信号线"
+      ],
+      "checklist": [
+        "检查泵运行反馈和转速",
+        "排查泵温、振动及负载异常",
+        "对照标准表校验零点",
+        "检查取压管堵塞或冷凝",
+        "检查门封与 O 型圈",
+        "执行保压和泄漏检查",
+        "核对传感器读数与相邻测点",
+        "检查接头松动、污染和信号跳变",
+        "确认加热输出与设定值一致",
+        "检查继电器触点及供电回路"
+      ],
+      "disposition_plan": [
+        "复核原始采样值并排除采集瞬时故障",
+        "检查对应接线、端子、传感器及执行器反馈",
+        "确认跳变未复现后方可解除隔离"
+      ],
+      "estimated_hours": 1.5,
+      "sop_citations": [
+        "02_刻蚀与薄膜工序设备点检SOP · 4. 处置步骤",
+        "03_过程参数漂移排查指南 · 4. 多变量异常的判读",
+        "06_备件与工单管理规范 · 2. 常见备件与更换判据",
+        "02_刻蚀与薄膜工序设备点检SOP · 3. 关键参数漂移的常见原因",
+        "03_过程参数漂移排查指南 · 3. 排查顺序（由外到内）",
+        "03_过程参数漂移排查指南 · 2. 漂移 vs 噪声",
+        "04_设备停机与检修安全规范 · 3. 安全要求",
+        "04_设备停机与检修安全规范 · 2. 停机前准备"
+      ],
+      "rag_terms": "突发 跳变 噪声 信号 核查 处置步骤 复测",
+      "mapping_status": "demonstration",
+      "mapping_verified": false
+    },
+    {
+      "pattern_id": "A-single_signal",
+      "station": "工序站A",
+      "mode_id": "single_signal",
+      "pattern_name": "单点持续偏离异常",
+      "severity": "中",
+      "severity_score": 0.62,
+      "possible_components": [
+        "真空泵及控制单元",
+        "压力传感器与变送器",
+        "腔门密封与真空管路",
+        "温度传感器或热电偶",
+        "加热器与固态继电器",
+        "温控器与补偿线路",
+        "模拟量采集模块",
+        "供电与接地回路",
+        "信号线束和端子",
+        "位置传感器或编码器",
+        "伺服或步进驱动",
+        "机械传动机构",
+        "射频匹配网络",
+        "射频电源与电缆接头",
+        "腔体电极与绝缘件",
+        "质量流量控制器（MFC）",
+        "气路阀门与管路",
+        "流量传感器及信号线"
+      ],
+      "checklist": [
+        "检查泵运行反馈和转速",
+        "排查泵温、振动及负载异常",
+        "对照标准表校验零点",
+        "检查取压管堵塞或冷凝",
+        "检查门封与 O 型圈",
+        "执行保压和泄漏检查",
+        "核对传感器读数与相邻测点",
+        "检查接头松动、污染和信号跳变",
+        "确认加热输出与设定值一致",
+        "检查继电器触点及供电回路"
+      ],
+      "disposition_plan": [
+        "确认偏差是否持续并比对相邻测点",
+        "按由外到内顺序检查零点、接线和传感器",
+        "处置后连续观察并复核风险概率"
+      ],
+      "estimated_hours": 1.0,
+      "sop_citations": [
+        "02_刻蚀与薄膜工序设备点检SOP · 4. 处置步骤",
+        "03_过程参数漂移排查指南 · 4. 多变量异常的判读",
+        "06_备件与工单管理规范 · 2. 常见备件与更换判据",
+        "02_刻蚀与薄膜工序设备点检SOP · 3. 关键参数漂移的常见原因",
+        "03_过程参数漂移排查指南 · 3. 排查顺序（由外到内）",
+        "03_过程参数漂移排查指南 · 2. 漂移 vs 噪声",
+        "04_设备停机与检修安全规范 · 3. 安全要求",
+        "04_设备停机与检修安全规范 · 2. 停机前准备"
+      ],
+      "rag_terms": "单参数 持续 漂移 零点 校验 点检 复测 放行",
+      "mapping_status": "demonstration",
+      "mapping_verified": false
+    },
+    {
+      "pattern_id": "B-multi_signal",
+      "station": "工序站B",
+      "mode_id": "multi_signal",
+      "pattern_name": "多参数联动异常",
+      "severity": "高",
+      "severity_score": 0.9,
+      "possible_components": [
+        "温度传感器或热电偶",
+        "加热器与固态继电器",
+        "温控器与补偿线路"
+      ],
+      "checklist": [
+        "核对传感器读数与相邻测点",
+        "检查接头松动、污染和信号跳变",
+        "确认加热输出与设定值一致",
+        "检查继电器触点及供电回路",
+        "核对温控参数是否被修改",
+        "检查补偿导线和接地"
+      ],
+      "disposition_plan": [
+        "立即隔离关联批次并停止自动放行",
+        "按参数组并行核查传感器、执行器与公共供电",
+        "完成处置后使用同口径信号复测并记录残差"
+      ],
+      "estimated_hours": 2.5,
+      "sop_citations": [
+        "02_刻蚀与薄膜工序设备点检SOP · 3. 关键参数漂移的常见原因",
+        "02_刻蚀与薄膜工序设备点检SOP · 4. 处置步骤",
+        "03_过程参数漂移排查指南 · 3. 排查顺序（由外到内）"
+      ],
+      "rag_terms": "多参数 联动 异常 漂移 可能部件 核查清单 处置预案",
+      "mapping_status": "demonstration",
+      "mapping_verified": false
+    },
+    {
+      "pattern_id": "B-sudden_jump",
+      "station": "工序站B",
+      "mode_id": "sudden_jump",
+      "pattern_name": "单点突发跳变异常",
+      "severity": "高",
+      "severity_score": 0.82,
+      "possible_components": [
+        "温度传感器或热电偶",
+        "加热器与固态继电器",
+        "温控器与补偿线路"
+      ],
+      "checklist": [
+        "核对传感器读数与相邻测点",
+        "检查接头松动、污染和信号跳变",
+        "确认加热输出与设定值一致",
+        "检查继电器触点及供电回路",
+        "核对温控参数是否被修改",
+        "检查补偿导线和接地"
+      ],
+      "disposition_plan": [
+        "复核原始采样值并排除采集瞬时故障",
+        "检查对应接线、端子、传感器及执行器反馈",
+        "确认跳变未复现后方可解除隔离"
+      ],
+      "estimated_hours": 1.5,
+      "sop_citations": [
+        "02_刻蚀与薄膜工序设备点检SOP · 3. 关键参数漂移的常见原因",
+        "02_刻蚀与薄膜工序设备点检SOP · 4. 处置步骤",
+        "03_过程参数漂移排查指南 · 3. 排查顺序（由外到内）"
+      ],
+      "rag_terms": "突发 跳变 噪声 信号 核查 处置步骤 复测",
+      "mapping_status": "demonstration",
+      "mapping_verified": false
+    },
+    {
+      "pattern_id": "B-single_signal",
+      "station": "工序站B",
+      "mode_id": "single_signal",
+      "pattern_name": "单点持续偏离异常",
+      "severity": "中",
+      "severity_score": 0.62,
+      "possible_components": [
+        "温度传感器或热电偶",
+        "加热器与固态继电器",
+        "温控器与补偿线路"
+      ],
+      "checklist": [
+        "核对传感器读数与相邻测点",
+        "检查接头松动、污染和信号跳变",
+        "确认加热输出与设定值一致",
+        "检查继电器触点及供电回路",
+        "核对温控参数是否被修改",
+        "检查补偿导线和接地"
+      ],
+      "disposition_plan": [
+        "确认偏差是否持续并比对相邻测点",
+        "按由外到内顺序检查零点、接线和传感器",
+        "处置后连续观察并复核风险概率"
+      ],
+      "estimated_hours": 1.0,
+      "sop_citations": [
+        "02_刻蚀与薄膜工序设备点检SOP · 3. 关键参数漂移的常见原因",
+        "02_刻蚀与薄膜工序设备点检SOP · 4. 处置步骤",
+        "03_过程参数漂移排查指南 · 3. 排查顺序（由外到内）"
+      ],
+      "rag_terms": "单参数 持续 漂移 零点 校验 点检 复测 放行",
+      "mapping_status": "demonstration",
+      "mapping_verified": false
+    },
+    {
+      "pattern_id": "C-multi_signal",
+      "station": "工序站C",
+      "mode_id": "multi_signal",
+      "pattern_name": "多参数联动异常",
+      "severity": "高",
+      "severity_score": 0.9,
+      "possible_components": [
+        "真空泵及控制单元",
+        "压力传感器与变送器",
+        "腔门密封与真空管路"
+      ],
+      "checklist": [
+        "检查泵运行反馈和转速",
+        "排查泵温、振动及负载异常",
+        "对照标准表校验零点",
+        "检查取压管堵塞或冷凝",
+        "检查门封与 O 型圈",
+        "执行保压和泄漏检查"
+      ],
+      "disposition_plan": [
+        "立即隔离关联批次并停止自动放行",
+        "按参数组并行核查传感器、执行器与公共供电",
+        "完成处置后使用同口径信号复测并记录残差"
+      ],
+      "estimated_hours": 2.5,
+      "sop_citations": [
+        "02_刻蚀与薄膜工序设备点检SOP · 4. 处置步骤",
+        "03_过程参数漂移排查指南 · 4. 多变量异常的判读",
+        "06_备件与工单管理规范 · 2. 常见备件与更换判据"
+      ],
+      "rag_terms": "多参数 联动 异常 漂移 可能部件 核查清单 处置预案",
+      "mapping_status": "demonstration",
+      "mapping_verified": false
+    },
+    {
+      "pattern_id": "C-sudden_jump",
+      "station": "工序站C",
+      "mode_id": "sudden_jump",
+      "pattern_name": "单点突发跳变异常",
+      "severity": "高",
+      "severity_score": 0.82,
+      "possible_components": [
+        "真空泵及控制单元",
+        "压力传感器与变送器",
+        "腔门密封与真空管路"
+      ],
+      "checklist": [
+        "检查泵运行反馈和转速",
+        "排查泵温、振动及负载异常",
+        "对照标准表校验零点",
+        "检查取压管堵塞或冷凝",
+        "检查门封与 O 型圈",
+        "执行保压和泄漏检查"
+      ],
+      "disposition_plan": [
+        "复核原始采样值并排除采集瞬时故障",
+        "检查对应接线、端子、传感器及执行器反馈",
+        "确认跳变未复现后方可解除隔离"
+      ],
+      "estimated_hours": 1.5,
+      "sop_citations": [
+        "02_刻蚀与薄膜工序设备点检SOP · 4. 处置步骤",
+        "03_过程参数漂移排查指南 · 4. 多变量异常的判读",
+        "06_备件与工单管理规范 · 2. 常见备件与更换判据"
+      ],
+      "rag_terms": "突发 跳变 噪声 信号 核查 处置步骤 复测",
+      "mapping_status": "demonstration",
+      "mapping_verified": false
+    },
+    {
+      "pattern_id": "C-single_signal",
+      "station": "工序站C",
+      "mode_id": "single_signal",
+      "pattern_name": "单点持续偏离异常",
+      "severity": "中",
+      "severity_score": 0.62,
+      "possible_components": [
+        "真空泵及控制单元",
+        "压力传感器与变送器",
+        "腔门密封与真空管路"
+      ],
+      "checklist": [
+        "检查泵运行反馈和转速",
+        "排查泵温、振动及负载异常",
+        "对照标准表校验零点",
+        "检查取压管堵塞或冷凝",
+        "检查门封与 O 型圈",
+        "执行保压和泄漏检查"
+      ],
+      "disposition_plan": [
+        "确认偏差是否持续并比对相邻测点",
+        "按由外到内顺序检查零点、接线和传感器",
+        "处置后连续观察并复核风险概率"
+      ],
+      "estimated_hours": 1.0,
+      "sop_citations": [
+        "02_刻蚀与薄膜工序设备点检SOP · 4. 处置步骤",
+        "03_过程参数漂移排查指南 · 4. 多变量异常的判读",
+        "06_备件与工单管理规范 · 2. 常见备件与更换判据"
+      ],
+      "rag_terms": "单参数 持续 漂移 零点 校验 点检 复测 放行",
+      "mapping_status": "demonstration",
+      "mapping_verified": false
+    },
+    {
+      "pattern_id": "D-multi_signal",
+      "station": "工序站D",
+      "mode_id": "multi_signal",
+      "pattern_name": "多参数联动异常",
+      "severity": "高",
+      "severity_score": 0.9,
+      "possible_components": [
+        "射频匹配网络",
+        "射频电源与电缆接头",
+        "腔体电极与绝缘件",
+        "真空泵及控制单元",
+        "压力传感器与变送器",
+        "腔门密封与真空管路"
+      ],
+      "checklist": [
+        "检查反射功率和匹配电容位置",
+        "核对匹配器动作反馈",
+        "检查输出功率和故障码",
+        "排查电缆过热、松动和接地",
+        "检查电极污染和打火痕迹",
+        "确认绝缘阻值",
+        "检查泵运行反馈和转速",
+        "排查泵温、振动及负载异常",
+        "对照标准表校验零点",
+        "检查取压管堵塞或冷凝"
+      ],
+      "disposition_plan": [
+        "立即隔离关联批次并停止自动放行",
+        "按参数组并行核查传感器、执行器与公共供电",
+        "完成处置后使用同口径信号复测并记录残差"
+      ],
+      "estimated_hours": 2.5,
+      "sop_citations": [
+        "02_刻蚀与薄膜工序设备点检SOP · 3. 关键参数漂移的常见原因",
+        "03_过程参数漂移排查指南 · 4. 多变量异常的判读",
+        "04_设备停机与检修安全规范 · 2. 停机前准备",
+        "02_刻蚀与薄膜工序设备点检SOP · 4. 处置步骤",
+        "06_备件与工单管理规范 · 2. 常见备件与更换判据"
+      ],
+      "rag_terms": "多参数 联动 异常 漂移 可能部件 核查清单 处置预案",
+      "mapping_status": "demonstration",
+      "mapping_verified": false
+    },
+    {
+      "pattern_id": "D-sudden_jump",
+      "station": "工序站D",
+      "mode_id": "sudden_jump",
+      "pattern_name": "单点突发跳变异常",
+      "severity": "高",
+      "severity_score": 0.82,
+      "possible_components": [
+        "射频匹配网络",
+        "射频电源与电缆接头",
+        "腔体电极与绝缘件",
+        "真空泵及控制单元",
+        "压力传感器与变送器",
+        "腔门密封与真空管路"
+      ],
+      "checklist": [
+        "检查反射功率和匹配电容位置",
+        "核对匹配器动作反馈",
+        "检查输出功率和故障码",
+        "排查电缆过热、松动和接地",
+        "检查电极污染和打火痕迹",
+        "确认绝缘阻值",
+        "检查泵运行反馈和转速",
+        "排查泵温、振动及负载异常",
+        "对照标准表校验零点",
+        "检查取压管堵塞或冷凝"
+      ],
+      "disposition_plan": [
+        "复核原始采样值并排除采集瞬时故障",
+        "检查对应接线、端子、传感器及执行器反馈",
+        "确认跳变未复现后方可解除隔离"
+      ],
+      "estimated_hours": 1.5,
+      "sop_citations": [
+        "02_刻蚀与薄膜工序设备点检SOP · 3. 关键参数漂移的常见原因",
+        "03_过程参数漂移排查指南 · 4. 多变量异常的判读",
+        "04_设备停机与检修安全规范 · 2. 停机前准备",
+        "02_刻蚀与薄膜工序设备点检SOP · 4. 处置步骤",
+        "06_备件与工单管理规范 · 2. 常见备件与更换判据"
+      ],
+      "rag_terms": "突发 跳变 噪声 信号 核查 处置步骤 复测",
+      "mapping_status": "demonstration",
+      "mapping_verified": false
+    },
+    {
+      "pattern_id": "D-single_signal",
+      "station": "工序站D",
+      "mode_id": "single_signal",
+      "pattern_name": "单点持续偏离异常",
+      "severity": "中",
+      "severity_score": 0.62,
+      "possible_components": [
+        "射频匹配网络",
+        "射频电源与电缆接头",
+        "腔体电极与绝缘件",
+        "真空泵及控制单元",
+        "压力传感器与变送器",
+        "腔门密封与真空管路"
+      ],
+      "checklist": [
+        "检查反射功率和匹配电容位置",
+        "核对匹配器动作反馈",
+        "检查输出功率和故障码",
+        "排查电缆过热、松动和接地",
+        "检查电极污染和打火痕迹",
+        "确认绝缘阻值",
+        "检查泵运行反馈和转速",
+        "排查泵温、振动及负载异常",
+        "对照标准表校验零点",
+        "检查取压管堵塞或冷凝"
+      ],
+      "disposition_plan": [
+        "确认偏差是否持续并比对相邻测点",
+        "按由外到内顺序检查零点、接线和传感器",
+        "处置后连续观察并复核风险概率"
+      ],
+      "estimated_hours": 1.0,
+      "sop_citations": [
+        "02_刻蚀与薄膜工序设备点检SOP · 3. 关键参数漂移的常见原因",
+        "03_过程参数漂移排查指南 · 4. 多变量异常的判读",
+        "04_设备停机与检修安全规范 · 2. 停机前准备",
+        "02_刻蚀与薄膜工序设备点检SOP · 4. 处置步骤",
+        "06_备件与工单管理规范 · 2. 常见备件与更换判据"
+      ],
+      "rag_terms": "单参数 持续 漂移 零点 校验 点检 复测 放行",
+      "mapping_status": "demonstration",
+      "mapping_verified": false
+    },
+    {
+      "pattern_id": "E-multi_signal",
+      "station": "工序站E",
+      "mode_id": "multi_signal",
+      "pattern_name": "多参数联动异常",
+      "severity": "高",
+      "severity_score": 0.9,
+      "possible_components": [
+        "真空泵及控制单元",
+        "压力传感器与变送器",
+        "腔门密封与真空管路"
+      ],
+      "checklist": [
+        "检查泵运行反馈和转速",
+        "排查泵温、振动及负载异常",
+        "对照标准表校验零点",
+        "检查取压管堵塞或冷凝",
+        "检查门封与 O 型圈",
+        "执行保压和泄漏检查"
+      ],
+      "disposition_plan": [
+        "立即隔离关联批次并停止自动放行",
+        "按参数组并行核查传感器、执行器与公共供电",
+        "完成处置后使用同口径信号复测并记录残差"
+      ],
+      "estimated_hours": 2.5,
+      "sop_citations": [
+        "02_刻蚀与薄膜工序设备点检SOP · 4. 处置步骤",
+        "03_过程参数漂移排查指南 · 4. 多变量异常的判读",
+        "06_备件与工单管理规范 · 2. 常见备件与更换判据"
+      ],
+      "rag_terms": "多参数 联动 异常 漂移 可能部件 核查清单 处置预案",
+      "mapping_status": "demonstration",
+      "mapping_verified": false
+    },
+    {
+      "pattern_id": "E-sudden_jump",
+      "station": "工序站E",
+      "mode_id": "sudden_jump",
+      "pattern_name": "单点突发跳变异常",
+      "severity": "高",
+      "severity_score": 0.82,
+      "possible_components": [
+        "真空泵及控制单元",
+        "压力传感器与变送器",
+        "腔门密封与真空管路"
+      ],
+      "checklist": [
+        "检查泵运行反馈和转速",
+        "排查泵温、振动及负载异常",
+        "对照标准表校验零点",
+        "检查取压管堵塞或冷凝",
+        "检查门封与 O 型圈",
+        "执行保压和泄漏检查"
+      ],
+      "disposition_plan": [
+        "复核原始采样值并排除采集瞬时故障",
+        "检查对应接线、端子、传感器及执行器反馈",
+        "确认跳变未复现后方可解除隔离"
+      ],
+      "estimated_hours": 1.5,
+      "sop_citations": [
+        "02_刻蚀与薄膜工序设备点检SOP · 4. 处置步骤",
+        "03_过程参数漂移排查指南 · 4. 多变量异常的判读",
+        "06_备件与工单管理规范 · 2. 常见备件与更换判据"
+      ],
+      "rag_terms": "突发 跳变 噪声 信号 核查 处置步骤 复测",
+      "mapping_status": "demonstration",
+      "mapping_verified": false
+    },
+    {
+      "pattern_id": "E-single_signal",
+      "station": "工序站E",
+      "mode_id": "single_signal",
+      "pattern_name": "单点持续偏离异常",
+      "severity": "中",
+      "severity_score": 0.62,
+      "possible_components": [
+        "真空泵及控制单元",
+        "压力传感器与变送器",
+        "腔门密封与真空管路"
+      ],
+      "checklist": [
+        "检查泵运行反馈和转速",
+        "排查泵温、振动及负载异常",
+        "对照标准表校验零点",
+        "检查取压管堵塞或冷凝",
+        "检查门封与 O 型圈",
+        "执行保压和泄漏检查"
+      ],
+      "disposition_plan": [
+        "确认偏差是否持续并比对相邻测点",
+        "按由外到内顺序检查零点、接线和传感器",
+        "处置后连续观察并复核风险概率"
+      ],
+      "estimated_hours": 1.0,
+      "sop_citations": [
+        "02_刻蚀与薄膜工序设备点检SOP · 4. 处置步骤",
+        "03_过程参数漂移排查指南 · 4. 多变量异常的判读",
+        "06_备件与工单管理规范 · 2. 常见备件与更换判据"
+      ],
+      "rag_terms": "单参数 持续 漂移 零点 校验 点检 复测 放行",
+      "mapping_status": "demonstration",
+      "mapping_verified": false
+    },
+    {
+      "pattern_id": "F-multi_signal",
+      "station": "工序站F",
+      "mode_id": "multi_signal",
+      "pattern_name": "多参数联动异常",
+      "severity": "高",
+      "severity_score": 0.9,
+      "possible_components": [
+        "模拟量采集模块",
+        "供电与接地回路",
+        "信号线束和端子"
+      ],
+      "checklist": [
+        "核对通道原始值与工程量换算",
+        "检查模块供电和通讯状态",
+        "测量电源纹波和端子温升",
+        "检查接地及屏蔽",
+        "检查端子松动、氧化和断线",
+        "对照相邻通道排除共因干扰"
+      ],
+      "disposition_plan": [
+        "立即隔离关联批次并停止自动放行",
+        "按参数组并行核查传感器、执行器与公共供电",
+        "完成处置后使用同口径信号复测并记录残差"
+      ],
+      "estimated_hours": 2.5,
+      "sop_citations": [
+        "03_过程参数漂移排查指南 · 2. 漂移 vs 噪声",
+        "03_过程参数漂移排查指南 · 3. 排查顺序（由外到内）",
+        "04_设备停机与检修安全规范 · 3. 安全要求"
+      ],
+      "rag_terms": "多参数 联动 异常 漂移 可能部件 核查清单 处置预案",
+      "mapping_status": "demonstration",
+      "mapping_verified": false
+    },
+    {
+      "pattern_id": "F-sudden_jump",
+      "station": "工序站F",
+      "mode_id": "sudden_jump",
+      "pattern_name": "单点突发跳变异常",
+      "severity": "高",
+      "severity_score": 0.82,
+      "possible_components": [
+        "模拟量采集模块",
+        "供电与接地回路",
+        "信号线束和端子"
+      ],
+      "checklist": [
+        "核对通道原始值与工程量换算",
+        "检查模块供电和通讯状态",
+        "测量电源纹波和端子温升",
+        "检查接地及屏蔽",
+        "检查端子松动、氧化和断线",
+        "对照相邻通道排除共因干扰"
+      ],
+      "disposition_plan": [
+        "复核原始采样值并排除采集瞬时故障",
+        "检查对应接线、端子、传感器及执行器反馈",
+        "确认跳变未复现后方可解除隔离"
+      ],
+      "estimated_hours": 1.5,
+      "sop_citations": [
+        "03_过程参数漂移排查指南 · 2. 漂移 vs 噪声",
+        "03_过程参数漂移排查指南 · 3. 排查顺序（由外到内）",
+        "04_设备停机与检修安全规范 · 3. 安全要求"
+      ],
+      "rag_terms": "突发 跳变 噪声 信号 核查 处置步骤 复测",
+      "mapping_status": "demonstration",
+      "mapping_verified": false
+    },
+    {
+      "pattern_id": "F-single_signal",
+      "station": "工序站F",
+      "mode_id": "single_signal",
+      "pattern_name": "单点持续偏离异常",
+      "severity": "中",
+      "severity_score": 0.62,
+      "possible_components": [
+        "模拟量采集模块",
+        "供电与接地回路",
+        "信号线束和端子"
+      ],
+      "checklist": [
+        "核对通道原始值与工程量换算",
+        "检查模块供电和通讯状态",
+        "测量电源纹波和端子温升",
+        "检查接地及屏蔽",
+        "检查端子松动、氧化和断线",
+        "对照相邻通道排除共因干扰"
+      ],
+      "disposition_plan": [
+        "确认偏差是否持续并比对相邻测点",
+        "按由外到内顺序检查零点、接线和传感器",
+        "处置后连续观察并复核风险概率"
+      ],
+      "estimated_hours": 1.0,
+      "sop_citations": [
+        "03_过程参数漂移排查指南 · 2. 漂移 vs 噪声",
+        "03_过程参数漂移排查指南 · 3. 排查顺序（由外到内）",
+        "04_设备停机与检修安全规范 · 3. 安全要求"
+      ],
+      "rag_terms": "单参数 持续 漂移 零点 校验 点检 复测 放行",
+      "mapping_status": "demonstration",
+      "mapping_verified": false
+    },
+    {
+      "pattern_id": "G-multi_signal",
+      "station": "工序站G",
+      "mode_id": "multi_signal",
+      "pattern_name": "多参数联动异常",
+      "severity": "高",
+      "severity_score": 0.9,
+      "possible_components": [
+        "位置传感器或编码器",
+        "伺服或步进驱动",
+        "机械传动机构",
+        "真空泵及控制单元",
+        "压力传感器与变送器",
+        "腔门密封与真空管路",
+        "射频匹配网络",
+        "射频电源与电缆接头",
+        "腔体电极与绝缘件",
+        "质量流量控制器（MFC）",
+        "气路阀门与管路",
+        "流量传感器及信号线"
+      ],
+      "checklist": [
+        "核对实际位置与反馈值",
+        "检查安装松动、污染和信号跳变",
+        "检查驱动器报警和电流",
+        "确认运动控制指令正常下发",
+        "检查导轨、丝杆和联轴器",
+        "排查卡滞、异响和润滑状态",
+        "检查泵运行反馈和转速",
+        "排查泵温、振动及负载异常",
+        "对照标准表校验零点",
+        "检查取压管堵塞或冷凝"
+      ],
+      "disposition_plan": [
+        "立即隔离关联批次并停止自动放行",
+        "按参数组并行核查传感器、执行器与公共供电",
+        "完成处置后使用同口径信号复测并记录残差"
+      ],
+      "estimated_hours": 2.5,
+      "sop_citations": [
+        "02_刻蚀与薄膜工序设备点检SOP · 4. 处置步骤",
+        "03_过程参数漂移排查指南 · 3. 排查顺序（由外到内）",
+        "04_设备停机与检修安全规范 · 2. 停机前准备",
+        "03_过程参数漂移排查指南 · 4. 多变量异常的判读",
+        "06_备件与工单管理规范 · 2. 常见备件与更换判据",
+        "02_刻蚀与薄膜工序设备点检SOP · 3. 关键参数漂移的常见原因"
+      ],
+      "rag_terms": "多参数 联动 异常 漂移 可能部件 核查清单 处置预案",
+      "mapping_status": "demonstration",
+      "mapping_verified": false
+    },
+    {
+      "pattern_id": "G-sudden_jump",
+      "station": "工序站G",
+      "mode_id": "sudden_jump",
+      "pattern_name": "单点突发跳变异常",
+      "severity": "高",
+      "severity_score": 0.82,
+      "possible_components": [
+        "位置传感器或编码器",
+        "伺服或步进驱动",
+        "机械传动机构",
+        "真空泵及控制单元",
+        "压力传感器与变送器",
+        "腔门密封与真空管路",
+        "射频匹配网络",
+        "射频电源与电缆接头",
+        "腔体电极与绝缘件",
+        "质量流量控制器（MFC）",
+        "气路阀门与管路",
+        "流量传感器及信号线"
+      ],
+      "checklist": [
+        "核对实际位置与反馈值",
+        "检查安装松动、污染和信号跳变",
+        "检查驱动器报警和电流",
+        "确认运动控制指令正常下发",
+        "检查导轨、丝杆和联轴器",
+        "排查卡滞、异响和润滑状态",
+        "检查泵运行反馈和转速",
+        "排查泵温、振动及负载异常",
+        "对照标准表校验零点",
+        "检查取压管堵塞或冷凝"
+      ],
+      "disposition_plan": [
+        "复核原始采样值并排除采集瞬时故障",
+        "检查对应接线、端子、传感器及执行器反馈",
+        "确认跳变未复现后方可解除隔离"
+      ],
+      "estimated_hours": 1.5,
+      "sop_citations": [
+        "02_刻蚀与薄膜工序设备点检SOP · 4. 处置步骤",
+        "03_过程参数漂移排查指南 · 3. 排查顺序（由外到内）",
+        "04_设备停机与检修安全规范 · 2. 停机前准备",
+        "03_过程参数漂移排查指南 · 4. 多变量异常的判读",
+        "06_备件与工单管理规范 · 2. 常见备件与更换判据",
+        "02_刻蚀与薄膜工序设备点检SOP · 3. 关键参数漂移的常见原因"
+      ],
+      "rag_terms": "突发 跳变 噪声 信号 核查 处置步骤 复测",
+      "mapping_status": "demonstration",
+      "mapping_verified": false
+    },
+    {
+      "pattern_id": "G-single_signal",
+      "station": "工序站G",
+      "mode_id": "single_signal",
+      "pattern_name": "单点持续偏离异常",
+      "severity": "中",
+      "severity_score": 0.62,
+      "possible_components": [
+        "位置传感器或编码器",
+        "伺服或步进驱动",
+        "机械传动机构",
+        "真空泵及控制单元",
+        "压力传感器与变送器",
+        "腔门密封与真空管路",
+        "射频匹配网络",
+        "射频电源与电缆接头",
+        "腔体电极与绝缘件",
+        "质量流量控制器（MFC）",
+        "气路阀门与管路",
+        "流量传感器及信号线"
+      ],
+      "checklist": [
+        "核对实际位置与反馈值",
+        "检查安装松动、污染和信号跳变",
+        "检查驱动器报警和电流",
+        "确认运动控制指令正常下发",
+        "检查导轨、丝杆和联轴器",
+        "排查卡滞、异响和润滑状态",
+        "检查泵运行反馈和转速",
+        "排查泵温、振动及负载异常",
+        "对照标准表校验零点",
+        "检查取压管堵塞或冷凝"
+      ],
+      "disposition_plan": [
+        "确认偏差是否持续并比对相邻测点",
+        "按由外到内顺序检查零点、接线和传感器",
+        "处置后连续观察并复核风险概率"
+      ],
+      "estimated_hours": 1.0,
+      "sop_citations": [
+        "02_刻蚀与薄膜工序设备点检SOP · 4. 处置步骤",
+        "03_过程参数漂移排查指南 · 3. 排查顺序（由外到内）",
+        "04_设备停机与检修安全规范 · 2. 停机前准备",
+        "03_过程参数漂移排查指南 · 4. 多变量异常的判读",
+        "06_备件与工单管理规范 · 2. 常见备件与更换判据",
+        "02_刻蚀与薄膜工序设备点检SOP · 3. 关键参数漂移的常见原因"
+      ],
+      "rag_terms": "单参数 持续 漂移 零点 校验 点检 复测 放行",
+      "mapping_status": "demonstration",
+      "mapping_verified": false
+    },
+    {
+      "pattern_id": "H-multi_signal",
+      "station": "工序站H",
+      "mode_id": "multi_signal",
+      "pattern_name": "多参数联动异常",
+      "severity": "高",
+      "severity_score": 0.9,
+      "possible_components": [
+        "质量流量控制器（MFC）",
+        "气路阀门与管路",
+        "流量传感器及信号线"
+      ],
+      "checklist": [
+        "比较设定流量与反馈流量",
+        "检查零点漂移和通讯状态",
+        "检查阀门开度和动作反馈",
+        "排查过滤器堵塞及管路泄漏",
+        "核对相邻流量通道",
+        "检查接头、屏蔽和供电"
+      ],
+      "disposition_plan": [
+        "立即隔离关联批次并停止自动放行",
+        "按参数组并行核查传感器、执行器与公共供电",
+        "完成处置后使用同口径信号复测并记录残差"
+      ],
+      "estimated_hours": 2.5,
+      "sop_citations": [
+        "02_刻蚀与薄膜工序设备点检SOP · 4. 处置步骤",
+        "03_过程参数漂移排查指南 · 3. 排查顺序（由外到内）",
+        "06_备件与工单管理规范 · 2. 常见备件与更换判据"
+      ],
+      "rag_terms": "多参数 联动 异常 漂移 可能部件 核查清单 处置预案",
+      "mapping_status": "demonstration",
+      "mapping_verified": false
+    },
+    {
+      "pattern_id": "H-sudden_jump",
+      "station": "工序站H",
+      "mode_id": "sudden_jump",
+      "pattern_name": "单点突发跳变异常",
+      "severity": "高",
+      "severity_score": 0.82,
+      "possible_components": [
+        "质量流量控制器（MFC）",
+        "气路阀门与管路",
+        "流量传感器及信号线"
+      ],
+      "checklist": [
+        "比较设定流量与反馈流量",
+        "检查零点漂移和通讯状态",
+        "检查阀门开度和动作反馈",
+        "排查过滤器堵塞及管路泄漏",
+        "核对相邻流量通道",
+        "检查接头、屏蔽和供电"
+      ],
+      "disposition_plan": [
+        "复核原始采样值并排除采集瞬时故障",
+        "检查对应接线、端子、传感器及执行器反馈",
+        "确认跳变未复现后方可解除隔离"
+      ],
+      "estimated_hours": 1.5,
+      "sop_citations": [
+        "02_刻蚀与薄膜工序设备点检SOP · 4. 处置步骤",
+        "03_过程参数漂移排查指南 · 3. 排查顺序（由外到内）",
+        "06_备件与工单管理规范 · 2. 常见备件与更换判据"
+      ],
+      "rag_terms": "突发 跳变 噪声 信号 核查 处置步骤 复测",
+      "mapping_status": "demonstration",
+      "mapping_verified": false
+    },
+    {
+      "pattern_id": "H-single_signal",
+      "station": "工序站H",
+      "mode_id": "single_signal",
+      "pattern_name": "单点持续偏离异常",
+      "severity": "中",
+      "severity_score": 0.62,
+      "possible_components": [
+        "质量流量控制器（MFC）",
+        "气路阀门与管路",
+        "流量传感器及信号线"
+      ],
+      "checklist": [
+        "比较设定流量与反馈流量",
+        "检查零点漂移和通讯状态",
+        "检查阀门开度和动作反馈",
+        "排查过滤器堵塞及管路泄漏",
+        "核对相邻流量通道",
+        "检查接头、屏蔽和供电"
+      ],
+      "disposition_plan": [
+        "确认偏差是否持续并比对相邻测点",
+        "按由外到内顺序检查零点、接线和传感器",
+        "处置后连续观察并复核风险概率"
+      ],
+      "estimated_hours": 1.0,
+      "sop_citations": [
+        "02_刻蚀与薄膜工序设备点检SOP · 4. 处置步骤",
+        "03_过程参数漂移排查指南 · 3. 排查顺序（由外到内）",
+        "06_备件与工单管理规范 · 2. 常见备件与更换判据"
+      ],
+      "rag_terms": "单参数 持续 漂移 零点 校验 点检 复测 放行",
+      "mapping_status": "demonstration",
+      "mapping_verified": false
+    },
+    {
+      "pattern_id": "I-multi_signal",
+      "station": "工序站I",
+      "mode_id": "multi_signal",
+      "pattern_name": "多参数联动异常",
+      "severity": "高",
+      "severity_score": 0.9,
+      "possible_components": [
+        "真空泵及控制单元",
+        "压力传感器与变送器",
+        "腔门密封与真空管路"
+      ],
+      "checklist": [
+        "检查泵运行反馈和转速",
+        "排查泵温、振动及负载异常",
+        "对照标准表校验零点",
+        "检查取压管堵塞或冷凝",
+        "检查门封与 O 型圈",
+        "执行保压和泄漏检查"
+      ],
+      "disposition_plan": [
+        "立即隔离关联批次并停止自动放行",
+        "按参数组并行核查传感器、执行器与公共供电",
+        "完成处置后使用同口径信号复测并记录残差"
+      ],
+      "estimated_hours": 2.5,
+      "sop_citations": [
+        "02_刻蚀与薄膜工序设备点检SOP · 4. 处置步骤",
+        "03_过程参数漂移排查指南 · 4. 多变量异常的判读",
+        "06_备件与工单管理规范 · 2. 常见备件与更换判据"
+      ],
+      "rag_terms": "多参数 联动 异常 漂移 可能部件 核查清单 处置预案",
+      "mapping_status": "demonstration",
+      "mapping_verified": false
+    },
+    {
+      "pattern_id": "I-sudden_jump",
+      "station": "工序站I",
+      "mode_id": "sudden_jump",
+      "pattern_name": "单点突发跳变异常",
+      "severity": "高",
+      "severity_score": 0.82,
+      "possible_components": [
+        "真空泵及控制单元",
+        "压力传感器与变送器",
+        "腔门密封与真空管路"
+      ],
+      "checklist": [
+        "检查泵运行反馈和转速",
+        "排查泵温、振动及负载异常",
+        "对照标准表校验零点",
+        "检查取压管堵塞或冷凝",
+        "检查门封与 O 型圈",
+        "执行保压和泄漏检查"
+      ],
+      "disposition_plan": [
+        "复核原始采样值并排除采集瞬时故障",
+        "检查对应接线、端子、传感器及执行器反馈",
+        "确认跳变未复现后方可解除隔离"
+      ],
+      "estimated_hours": 1.5,
+      "sop_citations": [
+        "02_刻蚀与薄膜工序设备点检SOP · 4. 处置步骤",
+        "03_过程参数漂移排查指南 · 4. 多变量异常的判读",
+        "06_备件与工单管理规范 · 2. 常见备件与更换判据"
+      ],
+      "rag_terms": "突发 跳变 噪声 信号 核查 处置步骤 复测",
+      "mapping_status": "demonstration",
+      "mapping_verified": false
+    },
+    {
+      "pattern_id": "I-single_signal",
+      "station": "工序站I",
+      "mode_id": "single_signal",
+      "pattern_name": "单点持续偏离异常",
+      "severity": "中",
+      "severity_score": 0.62,
+      "possible_components": [
+        "真空泵及控制单元",
+        "压力传感器与变送器",
+        "腔门密封与真空管路"
+      ],
+      "checklist": [
+        "检查泵运行反馈和转速",
+        "排查泵温、振动及负载异常",
+        "对照标准表校验零点",
+        "检查取压管堵塞或冷凝",
+        "检查门封与 O 型圈",
+        "执行保压和泄漏检查"
+      ],
+      "disposition_plan": [
+        "确认偏差是否持续并比对相邻测点",
+        "按由外到内顺序检查零点、接线和传感器",
+        "处置后连续观察并复核风险概率"
+      ],
+      "estimated_hours": 1.0,
+      "sop_citations": [
+        "02_刻蚀与薄膜工序设备点检SOP · 4. 处置步骤",
+        "03_过程参数漂移排查指南 · 4. 多变量异常的判读",
+        "06_备件与工单管理规范 · 2. 常见备件与更换判据"
+      ],
+      "rag_terms": "单参数 持续 漂移 零点 校验 点检 复测 放行",
+      "mapping_status": "demonstration",
+      "mapping_verified": false
+    },
+    {
+      "pattern_id": "J-multi_signal",
+      "station": "工序站J",
+      "mode_id": "multi_signal",
+      "pattern_name": "多参数联动异常",
+      "severity": "高",
+      "severity_score": 0.9,
+      "possible_components": [
+        "射频匹配网络",
+        "射频电源与电缆接头",
+        "腔体电极与绝缘件"
+      ],
+      "checklist": [
+        "检查反射功率和匹配电容位置",
+        "核对匹配器动作反馈",
+        "检查输出功率和故障码",
+        "排查电缆过热、松动和接地",
+        "检查电极污染和打火痕迹",
+        "确认绝缘阻值"
+      ],
+      "disposition_plan": [
+        "立即隔离关联批次并停止自动放行",
+        "按参数组并行核查传感器、执行器与公共供电",
+        "完成处置后使用同口径信号复测并记录残差"
+      ],
+      "estimated_hours": 2.5,
+      "sop_citations": [
+        "02_刻蚀与薄膜工序设备点检SOP · 3. 关键参数漂移的常见原因",
+        "03_过程参数漂移排查指南 · 4. 多变量异常的判读",
+        "04_设备停机与检修安全规范 · 2. 停机前准备"
+      ],
+      "rag_terms": "多参数 联动 异常 漂移 可能部件 核查清单 处置预案",
+      "mapping_status": "demonstration",
+      "mapping_verified": false
+    },
+    {
+      "pattern_id": "J-sudden_jump",
+      "station": "工序站J",
+      "mode_id": "sudden_jump",
+      "pattern_name": "单点突发跳变异常",
+      "severity": "高",
+      "severity_score": 0.82,
+      "possible_components": [
+        "射频匹配网络",
+        "射频电源与电缆接头",
+        "腔体电极与绝缘件"
+      ],
+      "checklist": [
+        "检查反射功率和匹配电容位置",
+        "核对匹配器动作反馈",
+        "检查输出功率和故障码",
+        "排查电缆过热、松动和接地",
+        "检查电极污染和打火痕迹",
+        "确认绝缘阻值"
+      ],
+      "disposition_plan": [
+        "复核原始采样值并排除采集瞬时故障",
+        "检查对应接线、端子、传感器及执行器反馈",
+        "确认跳变未复现后方可解除隔离"
+      ],
+      "estimated_hours": 1.5,
+      "sop_citations": [
+        "02_刻蚀与薄膜工序设备点检SOP · 3. 关键参数漂移的常见原因",
+        "03_过程参数漂移排查指南 · 4. 多变量异常的判读",
+        "04_设备停机与检修安全规范 · 2. 停机前准备"
+      ],
+      "rag_terms": "突发 跳变 噪声 信号 核查 处置步骤 复测",
+      "mapping_status": "demonstration",
+      "mapping_verified": false
+    },
+    {
+      "pattern_id": "J-single_signal",
+      "station": "工序站J",
+      "mode_id": "single_signal",
+      "pattern_name": "单点持续偏离异常",
+      "severity": "中",
+      "severity_score": 0.62,
+      "possible_components": [
+        "射频匹配网络",
+        "射频电源与电缆接头",
+        "腔体电极与绝缘件"
+      ],
+      "checklist": [
+        "检查反射功率和匹配电容位置",
+        "核对匹配器动作反馈",
+        "检查输出功率和故障码",
+        "排查电缆过热、松动和接地",
+        "检查电极污染和打火痕迹",
+        "确认绝缘阻值"
+      ],
+      "disposition_plan": [
+        "确认偏差是否持续并比对相邻测点",
+        "按由外到内顺序检查零点、接线和传感器",
+        "处置后连续观察并复核风险概率"
+      ],
+      "estimated_hours": 1.0,
+      "sop_citations": [
+        "02_刻蚀与薄膜工序设备点检SOP · 3. 关键参数漂移的常见原因",
+        "03_过程参数漂移排查指南 · 4. 多变量异常的判读",
+        "04_设备停机与检修安全规范 · 2. 停机前准备"
+      ],
+      "rag_terms": "单参数 持续 漂移 零点 校验 点检 复测 放行",
+      "mapping_status": "demonstration",
+      "mapping_verified": false
+    },
+    {
+      "pattern_id": "K-multi_signal",
+      "station": "工序站K",
+      "mode_id": "multi_signal",
+      "pattern_name": "多参数联动异常",
+      "severity": "高",
+      "severity_score": 0.9,
+      "possible_components": [
+        "位置传感器或编码器",
+        "伺服或步进驱动",
+        "机械传动机构"
+      ],
+      "checklist": [
+        "核对实际位置与反馈值",
+        "检查安装松动、污染和信号跳变",
+        "检查驱动器报警和电流",
+        "确认运动控制指令正常下发",
+        "检查导轨、丝杆和联轴器",
+        "排查卡滞、异响和润滑状态"
+      ],
+      "disposition_plan": [
+        "立即隔离关联批次并停止自动放行",
+        "按参数组并行核查传感器、执行器与公共供电",
+        "完成处置后使用同口径信号复测并记录残差"
+      ],
+      "estimated_hours": 2.5,
+      "sop_citations": [
+        "02_刻蚀与薄膜工序设备点检SOP · 4. 处置步骤",
+        "03_过程参数漂移排查指南 · 3. 排查顺序（由外到内）",
+        "04_设备停机与检修安全规范 · 2. 停机前准备"
+      ],
+      "rag_terms": "多参数 联动 异常 漂移 可能部件 核查清单 处置预案",
+      "mapping_status": "demonstration",
+      "mapping_verified": false
+    },
+    {
+      "pattern_id": "K-sudden_jump",
+      "station": "工序站K",
+      "mode_id": "sudden_jump",
+      "pattern_name": "单点突发跳变异常",
+      "severity": "高",
+      "severity_score": 0.82,
+      "possible_components": [
+        "位置传感器或编码器",
+        "伺服或步进驱动",
+        "机械传动机构"
+      ],
+      "checklist": [
+        "核对实际位置与反馈值",
+        "检查安装松动、污染和信号跳变",
+        "检查驱动器报警和电流",
+        "确认运动控制指令正常下发",
+        "检查导轨、丝杆和联轴器",
+        "排查卡滞、异响和润滑状态"
+      ],
+      "disposition_plan": [
+        "复核原始采样值并排除采集瞬时故障",
+        "检查对应接线、端子、传感器及执行器反馈",
+        "确认跳变未复现后方可解除隔离"
+      ],
+      "estimated_hours": 1.5,
+      "sop_citations": [
+        "02_刻蚀与薄膜工序设备点检SOP · 4. 处置步骤",
+        "03_过程参数漂移排查指南 · 3. 排查顺序（由外到内）",
+        "04_设备停机与检修安全规范 · 2. 停机前准备"
+      ],
+      "rag_terms": "突发 跳变 噪声 信号 核查 处置步骤 复测",
+      "mapping_status": "demonstration",
+      "mapping_verified": false
+    },
+    {
+      "pattern_id": "K-single_signal",
+      "station": "工序站K",
+      "mode_id": "single_signal",
+      "pattern_name": "单点持续偏离异常",
+      "severity": "中",
+      "severity_score": 0.62,
+      "possible_components": [
+        "位置传感器或编码器",
+        "伺服或步进驱动",
+        "机械传动机构"
+      ],
+      "checklist": [
+        "核对实际位置与反馈值",
+        "检查安装松动、污染和信号跳变",
+        "检查驱动器报警和电流",
+        "确认运动控制指令正常下发",
+        "检查导轨、丝杆和联轴器",
+        "排查卡滞、异响和润滑状态"
+      ],
+      "disposition_plan": [
+        "确认偏差是否持续并比对相邻测点",
+        "按由外到内顺序检查零点、接线和传感器",
+        "处置后连续观察并复核风险概率"
+      ],
+      "estimated_hours": 1.0,
+      "sop_citations": [
+        "02_刻蚀与薄膜工序设备点检SOP · 4. 处置步骤",
+        "03_过程参数漂移排查指南 · 3. 排查顺序（由外到内）",
+        "04_设备停机与检修安全规范 · 2. 停机前准备"
+      ],
+      "rag_terms": "单参数 持续 漂移 零点 校验 点检 复测 放行",
+      "mapping_status": "demonstration",
+      "mapping_verified": false
+    },
+    {
+      "pattern_id": "L-multi_signal",
+      "station": "工序站L",
+      "mode_id": "multi_signal",
+      "pattern_name": "多参数联动异常",
+      "severity": "高",
+      "severity_score": 0.9,
+      "possible_components": [
+        "模拟量采集模块",
+        "供电与接地回路",
+        "信号线束和端子"
+      ],
+      "checklist": [
+        "核对通道原始值与工程量换算",
+        "检查模块供电和通讯状态",
+        "测量电源纹波和端子温升",
+        "检查接地及屏蔽",
+        "检查端子松动、氧化和断线",
+        "对照相邻通道排除共因干扰"
+      ],
+      "disposition_plan": [
+        "立即隔离关联批次并停止自动放行",
+        "按参数组并行核查传感器、执行器与公共供电",
+        "完成处置后使用同口径信号复测并记录残差"
+      ],
+      "estimated_hours": 2.5,
+      "sop_citations": [
+        "03_过程参数漂移排查指南 · 2. 漂移 vs 噪声",
+        "03_过程参数漂移排查指南 · 3. 排查顺序（由外到内）",
+        "04_设备停机与检修安全规范 · 3. 安全要求"
+      ],
+      "rag_terms": "多参数 联动 异常 漂移 可能部件 核查清单 处置预案",
+      "mapping_status": "demonstration",
+      "mapping_verified": false
+    },
+    {
+      "pattern_id": "L-sudden_jump",
+      "station": "工序站L",
+      "mode_id": "sudden_jump",
+      "pattern_name": "单点突发跳变异常",
+      "severity": "高",
+      "severity_score": 0.82,
+      "possible_components": [
+        "模拟量采集模块",
+        "供电与接地回路",
+        "信号线束和端子"
+      ],
+      "checklist": [
+        "核对通道原始值与工程量换算",
+        "检查模块供电和通讯状态",
+        "测量电源纹波和端子温升",
+        "检查接地及屏蔽",
+        "检查端子松动、氧化和断线",
+        "对照相邻通道排除共因干扰"
+      ],
+      "disposition_plan": [
+        "复核原始采样值并排除采集瞬时故障",
+        "检查对应接线、端子、传感器及执行器反馈",
+        "确认跳变未复现后方可解除隔离"
+      ],
+      "estimated_hours": 1.5,
+      "sop_citations": [
+        "03_过程参数漂移排查指南 · 2. 漂移 vs 噪声",
+        "03_过程参数漂移排查指南 · 3. 排查顺序（由外到内）",
+        "04_设备停机与检修安全规范 · 3. 安全要求"
+      ],
+      "rag_terms": "突发 跳变 噪声 信号 核查 处置步骤 复测",
+      "mapping_status": "demonstration",
+      "mapping_verified": false
+    },
+    {
+      "pattern_id": "L-single_signal",
+      "station": "工序站L",
+      "mode_id": "single_signal",
+      "pattern_name": "单点持续偏离异常",
+      "severity": "中",
+      "severity_score": 0.62,
+      "possible_components": [
+        "模拟量采集模块",
+        "供电与接地回路",
+        "信号线束和端子"
+      ],
+      "checklist": [
+        "核对通道原始值与工程量换算",
+        "检查模块供电和通讯状态",
+        "测量电源纹波和端子温升",
+        "检查接地及屏蔽",
+        "检查端子松动、氧化和断线",
+        "对照相邻通道排除共因干扰"
+      ],
+      "disposition_plan": [
+        "确认偏差是否持续并比对相邻测点",
+        "按由外到内顺序检查零点、接线和传感器",
+        "处置后连续观察并复核风险概率"
+      ],
+      "estimated_hours": 1.0,
+      "sop_citations": [
+        "03_过程参数漂移排查指南 · 2. 漂移 vs 噪声",
+        "03_过程参数漂移排查指南 · 3. 排查顺序（由外到内）",
+        "04_设备停机与检修安全规范 · 3. 安全要求"
+      ],
+      "rag_terms": "单参数 持续 漂移 零点 校验 点检 复测 放行",
+      "mapping_status": "demonstration",
+      "mapping_verified": false
+    }
+  ]
+}

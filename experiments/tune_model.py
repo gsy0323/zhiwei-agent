@@ -24,7 +24,7 @@ warnings.filterwarnings("ignore")
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from zhixi.data import build_preprocess, load_secom  # noqa: E402
+from zhiwei.data import build_preprocess, load_secom  # noqa: E402
 
 
 def tune(y, p):

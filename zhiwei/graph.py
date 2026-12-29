@@ -1,4 +1,4 @@
-"""LangGraph 智能体：主 Agent + 6 个工具 + 条件分支 + 人工确认 + 失败重试 + 状态持久化。
+"""LangGraph 智能体：主 Agent + 工具编排 + 人工确认 + 失败重试 + 状态持久化。
 
 图结构（与答辩用的执行轨迹一一对应）：
 
@@ -6,11 +6,12 @@
                 └─ fetch_sensor → predict_failure → [风险分支]           │
                                                      ├─ 低风险 → low_risk_report
                                                      └─ 高风险 → explain_failure
+                                                                  → lookup_component_mapping
                                                                   → retrieve_manual
                                                                   → simulate_decision
                                                                   → propose
                                                                   → human_review（人工确认）
-                                                                       ├─ 同意 → create_work_order
+                                                                       ├─ 同意 → 确认落库 → create_work_order
                                                                        └─ 拒绝 → handover_human
                                                                   → finalize
   每个工具节点后接一个 retry 守卫：工具失败 → retry 节点 → 回到原节点（最多 N 次）→ handle_error
@@ -24,7 +25,7 @@ from typing import TypedDict
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, StateGraph
 
-from . import planner
+from . import db, planner
 from .config import AgentParams
 from .tools import Toolbox, evidence_text
 
@@ -45,6 +46,8 @@ class AgentState(TypedDict, total=False):
     sensor: dict
     risk: dict
     explanation: dict
+    component_mapping: dict
+    pattern: dict
     evidence: dict
     decision: dict
     proposal: dict
@@ -58,6 +61,7 @@ class AgentState(TypedDict, total=False):
     retry_target: str
     retry_counts: dict
     trace: list
+    run_id: str
     finished: bool
 
 
@@ -65,6 +69,7 @@ TOOL_NODES = [
     "fetch_sensor",
     "predict_failure",
     "explain_failure",
+    "lookup_component_mapping",
     "retrieve_manual",
     "simulate_decision",
     "create_work_order",
@@ -80,6 +85,12 @@ def build_graph(toolbox: Toolbox, params: AgentParams | None = None):
     # ------------------------------------------------------------ 节点实现
     def parse_intent_node(state: AgentState) -> dict:
         parsed = planner.parse_intent(state["question"], toolbox.lots)
+        db.start_agent_run(
+            toolbox.run_id,
+            question=state["question"],
+            intent=parsed["intent"],
+            path=toolbox.db_path,
+        )
         return {
             "intent": parsed["intent"],
             "lot_id": parsed["lot_id"],
@@ -88,6 +99,7 @@ def build_graph(toolbox: Toolbox, params: AgentParams | None = None):
             "retry_counts": {},
             "last_error": "",
             "trace": list(toolbox.trace),
+            "run_id": toolbox.run_id,
         }
 
     def scan_stream_node(state: AgentState) -> dict:
@@ -128,14 +140,40 @@ def build_graph(toolbox: Toolbox, params: AgentParams | None = None):
             return {"last_error": str(exc), "failed_node": "explain_failure",
                     "trace": list(toolbox.trace)}
 
+    def lookup_mapping_node(state: AgentState) -> dict:
+        try:
+            data = toolbox.lookup_component_mapping(
+                state["lot_id"], state.get("explanation") or {}
+            )
+            return {
+                "component_mapping": data["mapping"],
+                "pattern": data["pattern"],
+                "last_error": "",
+                "stage": "部件映射与模式匹配",
+                "trace": list(toolbox.trace),
+            }
+        except Exception as exc:  # noqa: BLE001
+            return {"last_error": str(exc), "failed_node": "lookup_component_mapping",
+                    "trace": list(toolbox.trace)}
+
     def retrieve_node(state: AgentState) -> dict:
         try:
             expl = state.get("explanation") or {}
             stations = [s["station"] for s in expl.get("station_ranking", [])][:2] or ["工序站"]
             high_risk = bool((state.get("risk") or {}).get("is_high"))
-            queries = toolbox.kb.aspect_queries(stations, high_risk=high_risk)
+            pattern = state.get("pattern") or {}
+            mapping = state.get("component_mapping") or {}
+            groups = mapping.get("parameter_groups") or []
+            parameter_group = (
+                pattern.get("parameter_group")
+                or (groups[0]["parameter_group"] if groups else "未分组参数")
+            )
+            joint_query = toolbox.patterns.joint_query(
+                pattern or {"station": stations[0]}, parameter_group
+            )
+            queries = [joint_query] + toolbox.kb.aspect_queries(stations[:1], high_risk=high_risk)
             data = toolbox.search_maintenance_manual(queries)
-            return {"evidence": data, "last_error": "", "stage": "检索维修依据",
+            return {"evidence": data, "last_error": "", "stage": "联合模式检索维修依据",
                     "trace": list(toolbox.trace)}
         except Exception as exc:  # noqa: BLE001
             return {"last_error": str(exc), "failed_node": "retrieve_manual",
@@ -144,7 +182,13 @@ def build_graph(toolbox: Toolbox, params: AgentParams | None = None):
     def simulate_node(state: AgentState) -> dict:
         try:
             risk = (state.get("risk") or {}).get("risk")
-            data = toolbox.simulate_maintenance_decision(state["lot_id"], risk=risk)
+            pattern = state.get("pattern") or {}
+            data = toolbox.simulate_maintenance_decision(
+                state["lot_id"],
+                risk=risk,
+                pattern=pattern,
+                estimated_hours=float(pattern.get("estimated_hours", toolbox.business.repair_hours)),
+            )
             return {"decision": data, "last_error": "", "stage": "模拟维保决策",
                     "trace": list(toolbox.trace)}
         except Exception as exc:  # noqa: BLE001
@@ -155,23 +199,31 @@ def build_graph(toolbox: Toolbox, params: AgentParams | None = None):
         risk = state.get("risk") or {}
         decision = state.get("decision") or {}
         expl = state.get("explanation") or {}
+        mapping = state.get("component_mapping") or {}
+        pattern = state.get("pattern") or {}
         ev = (state.get("evidence") or {}).get("evidence", [])
         stations = [s["station"] for s in expl.get("station_ranking", [])]
         station = expl.get("suspected_station") or (stations[0] if stations else "工序站A")
         best_id = decision.get("recommended", "A")
         best = next((o for o in decision.get("options", []) if o["id"] == best_id), None)
         best_name = best["name"] if best else ""
+        possible_components = mapping.get("possible_components") or []
+        component_names = [c["component"] for c in possible_components]
+        checklist = mapping.get("checklist") or []
+        component_text = "、".join(component_names[:2]) or "相关传感器与执行部件"
+        check_text = "；".join(checklist[:2]) or "执行零点校验、接线检查与部件点检"
 
         if best_id == "A":
-            action = f"立即停机检修：对{station}执行零点校验、泄漏检查与部件点检"
+            action = f"立即停机检修：优先核查{component_text}；{check_text}"
         elif best_id == "B":
-            action = f"延时检修：{best_name}，其间加严抽检并准备备件"
+            action = f"{best_name}：期间加严抽检，并准备{component_text}的备件与工具"
         else:
-            action = f"维持生产并加严抽检，若{station}风险继续上升则立即停机检修"
+            action = f"维持生产并加严抽检；若{station}风险继续上升，立即围绕{component_text}停机核查"
 
         p = float(risk.get("risk", 0.0))
         thr = float(risk.get("threshold", 0.5))
-        priority = "高" if p >= max(0.6, thr) else ("中" if p >= thr else "低")
+        severity = pattern.get("severity") or "中"
+        priority = "高" if severity == "高" and p >= thr else ("中" if p >= thr else "低")
 
         spare_candidates = {
             "密封件": ["密封", "泄漏", "O 型圈", "门封"],
@@ -185,15 +237,25 @@ def build_graph(toolbox: Toolbox, params: AgentParams | None = None):
 
         proposal = {
             "lot_id": state["lot_id"],
+            "simulation_mode": True,
+            "simulation_notice": "以下为半导体工序异常诊断与维保决策的演示模拟方案，不连接真实机台。",
             "station": station,
             "priority": priority,
             "action": action,
             "owner": f"{station}维护组",
+            "machine_id": f"待绑定机台（{station}）",
             "spare_parts": "、".join(spares),
-            "repair_hours": toolbox.business.repair_hours,
+            "repair_hours": float(pattern.get("estimated_hours", toolbox.business.repair_hours)),
             "risk": round(p, 4),
             "evidence_summary": evidence_text(ev, k=2) or "预测模型输出",
             "options": decision.get("options", []),
+            "mapping_status": mapping.get("status_label", "演示映射（待核验）"),
+            "possible_components": component_names[:6],
+            "checklist": checklist[:10],
+            "pattern_id": pattern.get("pattern_id", ""),
+            "pattern_name": pattern.get("pattern_name", ""),
+            "severity": severity,
+            "approval_request_code": f"AP-{uuid.uuid4().hex[:10]}",
         }
         return {"proposal": proposal, "last_error": "", "stage": "形成建议",
                 "trace": list(toolbox.trace)}
@@ -217,17 +279,47 @@ def build_graph(toolbox: Toolbox, params: AgentParams | None = None):
     def review_node(state: AgentState) -> dict:
         if state.get("approval"):
             return {}
+        prop = state.get("proposal") or {}
+        request_code = prop.get("approval_request_code") or f"AP-{uuid.uuid4().hex[:10]}"
+        request = db.ensure_approval_request(
+            request_code=request_code,
+            lot_id=state.get("lot_id", ""),
+            proposal=prop,
+            path=toolbox.db_path,
+        )
         payload = {
             "type": "approval_request",
+            "request_code": request_code,
+            "request_status": request["status"],
             "lot_id": state.get("lot_id"),
-            "proposal": state.get("proposal"),
+            "proposal": prop,
             "decision": state.get("decision"),
         }
         if HAS_INTERRUPT:
+            db.update_agent_run(
+                toolbox.run_id,
+                status="waiting_confirmation",
+                stage="等待人工确认",
+                path=toolbox.db_path,
+            )
             decision = interrupt(payload)
             if not isinstance(decision, dict):
                 decision = {"approved": bool(decision)}
             decision.setdefault("operator", "值班工程师")
+            decided = db.decide_approval_request(
+                request_code,
+                approved=bool(decision.get("approved")),
+                operator=str(decision.get("operator", "值班工程师")),
+                note=str(decision.get("note", "")),
+                path=toolbox.db_path,
+            )
+            decision.update(
+                {
+                    "request_code": request_code,
+                    "status": decided["status"],
+                    "decided_at": decided["decided_at"],
+                }
+            )
             return {"approval": decision}
         return {"approval": {"approved": None, "operator": "待确认"}}
 
@@ -240,10 +332,18 @@ def build_graph(toolbox: Toolbox, params: AgentParams | None = None):
                 station=prop.get("station", "-"),
                 priority=prop.get("priority", "中"),
                 action=prop.get("action", ""),
+                approval_code=(state.get("approval") or {}).get("request_code"),
+                machine_id=prop.get("machine_id", "未绑定机台"),
+                pattern_id=prop.get("pattern_id", ""),
+                pattern_name=prop.get("pattern_name", ""),
+                severity=prop.get("severity", ""),
+                checklist=prop.get("checklist", []),
+                disposition_plan=(state.get("pattern") or {}).get("disposition_plan", []),
                 owner=prop.get("owner", "设备维护组"),
                 spare_parts=prop.get("spare_parts", ""),
                 risk=risk.get("risk", 0.0),
                 evidence=prop.get("evidence_summary", ""),
+                repair_hours=float(prop.get("repair_hours") or toolbox.business.repair_hours),
             )
             return {"work_order": data["work_order"], "last_error": "",
                     "stage": "生成工单", "trace": list(toolbox.trace)}
@@ -272,6 +372,13 @@ def build_graph(toolbox: Toolbox, params: AgentParams | None = None):
         }
 
     def handle_error_node(state: AgentState) -> dict:
+        db.update_agent_run(
+            toolbox.run_id,
+            status="failed",
+            stage="异常终止",
+            final_report=str(state.get("last_error") or "工具连续失败"),
+            path=toolbox.db_path,
+        )
         return {
             "stage": "异常终止",
             "report": (
@@ -286,6 +393,13 @@ def build_graph(toolbox: Toolbox, params: AgentParams | None = None):
         report, used_llm = planner.compose_report(state)
         approval = state.get("approval") or {}
         stage = "完成（人工接管）" if approval.get("approved") is False else "完成"
+        db.update_agent_run(
+            toolbox.run_id,
+            status="completed",
+            stage=stage,
+            final_report=report,
+            path=toolbox.db_path,
+        )
         return {"report": report, "llm_used": used_llm, "stage": stage, "finished": True,
                 "trace": list(toolbox.trace)}
 
@@ -323,6 +437,7 @@ def build_graph(toolbox: Toolbox, params: AgentParams | None = None):
     g.add_node("fetch_sensor", fetch_sensor_node)
     g.add_node("predict_failure", predict_node)
     g.add_node("explain_failure", explain_node)
+    g.add_node("lookup_component_mapping", lookup_mapping_node)
     g.add_node("retrieve_manual", retrieve_node)
     g.add_node("simulate_decision", simulate_node)
     g.add_node("propose", propose_node)
@@ -345,7 +460,8 @@ def build_graph(toolbox: Toolbox, params: AgentParams | None = None):
     for node, ok_target in [
         ("fetch_sensor", "predict_failure"),
         ("predict_failure", "route_risk"),
-        ("explain_failure", "retrieve_manual"),
+        ("explain_failure", "lookup_component_mapping"),
+        ("lookup_component_mapping", "retrieve_manual"),
         ("retrieve_manual", "simulate_decision"),
         ("simulate_decision", "propose"),
         ("create_work_order", "finalize"),
@@ -375,7 +491,7 @@ def build_graph(toolbox: Toolbox, params: AgentParams | None = None):
 
 def new_thread(toolbox: Toolbox) -> dict:
     toolbox.reset_trace()
-    return {"configurable": {"thread_id": f"zhixi-{uuid.uuid4().hex[:8]}"}}
+    return {"configurable": {"thread_id": f"zhiwei-{uuid.uuid4().hex[:8]}"}}
 
 
 def invoke(toolbox: Toolbox, graph, question: str, config: dict | None = None) -> dict:

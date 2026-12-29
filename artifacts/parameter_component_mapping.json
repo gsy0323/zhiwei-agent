@@ -1,0 +1,994 @@
+{
+  "schema_version": "1.0",
+  "mapping_status": "demonstration",
+  "verified": false,
+  "notice": "SECOM 的 var_xxx 为匿名工艺信号。本配置仅用于演示“参数组→可能部件→核查动作”的诊断路径，不代表真实设备部件映射；正式部署必须以设备点表、PLC 变量表、传感器清单或维修记录核验。",
+  "source": "model.feature_importances_ averaged across ensemble + config/parameter_profiles.json",
+  "top_n": 30,
+  "groups": [
+    {
+      "group_id": "PG-001",
+      "station": "工序站A",
+      "profile_key": "vacuum_pressure",
+      "parameter_group": "真空压力参数组",
+      "mapping_status": "demonstration",
+      "verified": false,
+      "signals": [
+        {
+          "feature": "var_104",
+          "importance": 0.0092927,
+          "importance_rank": 1
+        },
+        {
+          "feature": "var_248",
+          "importance": 0.00711098,
+          "importance_rank": 5
+        },
+        {
+          "feature": "var_122",
+          "importance": 0.0056013,
+          "importance_rank": 10
+        },
+        {
+          "feature": "var_434",
+          "importance": 0.00542979,
+          "importance_rank": 11
+        },
+        {
+          "feature": "var_296",
+          "importance": 0.00519207,
+          "importance_rank": 12
+        },
+        {
+          "feature": "var_038",
+          "importance": 0.00479385,
+          "importance_rank": 18
+        },
+        {
+          "feature": "var_476",
+          "importance": 0.00447705,
+          "importance_rank": 23
+        }
+      ],
+      "possible_components": [
+        {
+          "component": "真空泵及控制单元",
+          "checks": [
+            "检查泵运行反馈和转速",
+            "排查泵温、振动及负载异常"
+          ]
+        },
+        {
+          "component": "压力传感器与变送器",
+          "checks": [
+            "对照标准表校验零点",
+            "检查取压管堵塞或冷凝"
+          ]
+        },
+        {
+          "component": "腔门密封与真空管路",
+          "checks": [
+            "检查门封与 O 型圈",
+            "执行保压和泄漏检查"
+          ]
+        }
+      ],
+      "sop_citations": [
+        "02_刻蚀与薄膜工序设备点检SOP · 4. 处置步骤",
+        "03_过程参数漂移排查指南 · 4. 多变量异常的判读",
+        "06_备件与工单管理规范 · 2. 常见备件与更换判据"
+      ],
+      "preplan": [
+        "暂停异常腔体作业",
+        "先查密封与取压回路，再检查泵及控制单元"
+      ],
+      "estimated_hours": 2.0
+    },
+    {
+      "group_id": "PG-002",
+      "station": "工序站A",
+      "profile_key": "temperature",
+      "parameter_group": "温度与热场参数组",
+      "mapping_status": "demonstration",
+      "verified": false,
+      "signals": [
+        {
+          "feature": "var_060",
+          "importance": 0.00905841,
+          "importance_rank": 2
+        },
+        {
+          "feature": "var_456",
+          "importance": 0.00413438,
+          "importance_rank": 29
+        }
+      ],
+      "possible_components": [
+        {
+          "component": "温度传感器或热电偶",
+          "checks": [
+            "核对传感器读数与相邻测点",
+            "检查接头松动、污染和信号跳变"
+          ]
+        },
+        {
+          "component": "加热器与固态继电器",
+          "checks": [
+            "确认加热输出与设定值一致",
+            "检查继电器触点及供电回路"
+          ]
+        },
+        {
+          "component": "温控器与补偿线路",
+          "checks": [
+            "核对温控参数是否被修改",
+            "检查补偿导线和接地"
+          ]
+        }
+      ],
+      "sop_citations": [
+        "02_刻蚀与薄膜工序设备点检SOP · 3. 关键参数漂移的常见原因",
+        "02_刻蚀与薄膜工序设备点检SOP · 4. 处置步骤",
+        "03_过程参数漂移排查指南 · 3. 排查顺序（由外到内）"
+      ],
+      "preplan": [
+        "隔离风险批次并保留原始信号",
+        "按由外到内顺序检查供电、接线、传感器和执行器"
+      ],
+      "estimated_hours": 1.5
+    },
+    {
+      "group_id": "PG-003",
+      "station": "工序站G",
+      "profile_key": "motion_position",
+      "parameter_group": "传动定位参数组",
+      "mapping_status": "demonstration",
+      "verified": false,
+      "signals": [
+        {
+          "feature": "var_112",
+          "importance": 0.00881629,
+          "importance_rank": 3
+        }
+      ],
+      "possible_components": [
+        {
+          "component": "位置传感器或编码器",
+          "checks": [
+            "核对实际位置与反馈值",
+            "检查安装松动、污染和信号跳变"
+          ]
+        },
+        {
+          "component": "伺服或步进驱动",
+          "checks": [
+            "检查驱动器报警和电流",
+            "确认运动控制指令正常下发"
+          ]
+        },
+        {
+          "component": "机械传动机构",
+          "checks": [
+            "检查导轨、丝杆和联轴器",
+            "排查卡滞、异响和润滑状态"
+          ]
+        }
+      ],
+      "sop_citations": [
+        "02_刻蚀与薄膜工序设备点检SOP · 4. 处置步骤",
+        "03_过程参数漂移排查指南 · 3. 排查顺序（由外到内）",
+        "04_设备停机与检修安全规范 · 2. 停机前准备"
+      ],
+      "preplan": [
+        "将运动机构切至安全维护状态",
+        "先查反馈与指令，再查驱动器和机械机构"
+      ],
+      "estimated_hours": 1.5
+    },
+    {
+      "group_id": "PG-004",
+      "station": "工序站A",
+      "profile_key": "electrical_signal",
+      "parameter_group": "电气与信号回路参数组",
+      "mapping_status": "demonstration",
+      "verified": false,
+      "signals": [
+        {
+          "feature": "var_131",
+          "importance": 0.0073861,
+          "importance_rank": 4
+        },
+        {
+          "feature": "var_029",
+          "importance": 0.00622827,
+          "importance_rank": 7
+        },
+        {
+          "feature": "var_197",
+          "importance": 0.00516,
+          "importance_rank": 13
+        },
+        {
+          "feature": "var_125",
+          "importance": 0.00448411,
+          "importance_rank": 22
+        }
+      ],
+      "possible_components": [
+        {
+          "component": "模拟量采集模块",
+          "checks": [
+            "核对通道原始值与工程量换算",
+            "检查模块供电和通讯状态"
+          ]
+        },
+        {
+          "component": "供电与接地回路",
+          "checks": [
+            "测量电源纹波和端子温升",
+            "检查接地及屏蔽"
+          ]
+        },
+        {
+          "component": "信号线束和端子",
+          "checks": [
+            "检查端子松动、氧化和断线",
+            "对照相邻通道排除共因干扰"
+          ]
+        }
+      ],
+      "sop_citations": [
+        "03_过程参数漂移排查指南 · 2. 漂移 vs 噪声",
+        "03_过程参数漂移排查指南 · 3. 排查顺序（由外到内）",
+        "04_设备停机与检修安全规范 · 3. 安全要求"
+      ],
+      "preplan": [
+        "确认联锁和采集状态",
+        "先查端子与供电，再检查采集模块和信号线"
+      ],
+      "estimated_hours": 1.0
+    },
+    {
+      "group_id": "PG-005",
+      "station": "工序站A",
+      "profile_key": "motion_position",
+      "parameter_group": "传动定位参数组",
+      "mapping_status": "demonstration",
+      "verified": false,
+      "signals": [
+        {
+          "feature": "var_520",
+          "importance": 0.00668129,
+          "importance_rank": 6
+        },
+        {
+          "feature": "var_034",
+          "importance": 0.00615128,
+          "importance_rank": 9
+        },
+        {
+          "feature": "var_130",
+          "importance": 0.00499994,
+          "importance_rank": 15
+        },
+        {
+          "feature": "var_196",
+          "importance": 0.00443104,
+          "importance_rank": 26
+        },
+        {
+          "feature": "var_478",
+          "importance": 0.00411698,
+          "importance_rank": 30
+        }
+      ],
+      "possible_components": [
+        {
+          "component": "位置传感器或编码器",
+          "checks": [
+            "核对实际位置与反馈值",
+            "检查安装松动、污染和信号跳变"
+          ]
+        },
+        {
+          "component": "伺服或步进驱动",
+          "checks": [
+            "检查驱动器报警和电流",
+            "确认运动控制指令正常下发"
+          ]
+        },
+        {
+          "component": "机械传动机构",
+          "checks": [
+            "检查导轨、丝杆和联轴器",
+            "排查卡滞、异响和润滑状态"
+          ]
+        }
+      ],
+      "sop_citations": [
+        "02_刻蚀与薄膜工序设备点检SOP · 4. 处置步骤",
+        "03_过程参数漂移排查指南 · 3. 排查顺序（由外到内）",
+        "04_设备停机与检修安全规范 · 2. 停机前准备"
+      ],
+      "preplan": [
+        "将运动机构切至安全维护状态",
+        "先查反馈与指令，再查驱动器和机械机构"
+      ],
+      "estimated_hours": 1.5
+    },
+    {
+      "group_id": "PG-006",
+      "station": "工序站G",
+      "profile_key": "vacuum_pressure",
+      "parameter_group": "真空压力参数组",
+      "mapping_status": "demonstration",
+      "verified": false,
+      "signals": [
+        {
+          "feature": "var_110",
+          "importance": 0.00615967,
+          "importance_rank": 8
+        }
+      ],
+      "possible_components": [
+        {
+          "component": "真空泵及控制单元",
+          "checks": [
+            "检查泵运行反馈和转速",
+            "排查泵温、振动及负载异常"
+          ]
+        },
+        {
+          "component": "压力传感器与变送器",
+          "checks": [
+            "对照标准表校验零点",
+            "检查取压管堵塞或冷凝"
+          ]
+        },
+        {
+          "component": "腔门密封与真空管路",
+          "checks": [
+            "检查门封与 O 型圈",
+            "执行保压和泄漏检查"
+          ]
+        }
+      ],
+      "sop_citations": [
+        "02_刻蚀与薄膜工序设备点检SOP · 4. 处置步骤",
+        "03_过程参数漂移排查指南 · 4. 多变量异常的判读",
+        "06_备件与工单管理规范 · 2. 常见备件与更换判据"
+      ],
+      "preplan": [
+        "暂停异常腔体作业",
+        "先查密封与取压回路，再检查泵及控制单元"
+      ],
+      "estimated_hours": 2.0
+    },
+    {
+      "group_id": "PG-007",
+      "station": "工序站E",
+      "profile_key": "vacuum_pressure",
+      "parameter_group": "真空压力参数组",
+      "mapping_status": "demonstration",
+      "verified": false,
+      "signals": [
+        {
+          "feature": "var_154",
+          "importance": 0.0050941,
+          "importance_rank": 14
+        },
+        {
+          "feature": "var_148",
+          "importance": 0.00457781,
+          "importance_rank": 21
+        }
+      ],
+      "possible_components": [
+        {
+          "component": "真空泵及控制单元",
+          "checks": [
+            "检查泵运行反馈和转速",
+            "排查泵温、振动及负载异常"
+          ]
+        },
+        {
+          "component": "压力传感器与变送器",
+          "checks": [
+            "对照标准表校验零点",
+            "检查取压管堵塞或冷凝"
+          ]
+        },
+        {
+          "component": "腔门密封与真空管路",
+          "checks": [
+            "检查门封与 O 型圈",
+            "执行保压和泄漏检查"
+          ]
+        }
+      ],
+      "sop_citations": [
+        "02_刻蚀与薄膜工序设备点检SOP · 4. 处置步骤",
+        "03_过程参数漂移排查指南 · 4. 多变量异常的判读",
+        "06_备件与工单管理规范 · 2. 常见备件与更换判据"
+      ],
+      "preplan": [
+        "暂停异常腔体作业",
+        "先查密封与取压回路，再检查泵及控制单元"
+      ],
+      "estimated_hours": 2.0
+    },
+    {
+      "group_id": "PG-008",
+      "station": "工序站A",
+      "profile_key": "rf_plasma",
+      "parameter_group": "射频与等离子体参数组",
+      "mapping_status": "demonstration",
+      "verified": false,
+      "signals": [
+        {
+          "feature": "var_183",
+          "importance": 0.00488196,
+          "importance_rank": 16
+        }
+      ],
+      "possible_components": [
+        {
+          "component": "射频匹配网络",
+          "checks": [
+            "检查反射功率和匹配电容位置",
+            "核对匹配器动作反馈"
+          ]
+        },
+        {
+          "component": "射频电源与电缆接头",
+          "checks": [
+            "检查输出功率和故障码",
+            "排查电缆过热、松动和接地"
+          ]
+        },
+        {
+          "component": "腔体电极与绝缘件",
+          "checks": [
+            "检查电极污染和打火痕迹",
+            "确认绝缘阻值"
+          ]
+        }
+      ],
+      "sop_citations": [
+        "02_刻蚀与薄膜工序设备点检SOP · 3. 关键参数漂移的常见原因",
+        "03_过程参数漂移排查指南 · 4. 多变量异常的判读",
+        "04_设备停机与检修安全规范 · 2. 停机前准备"
+      ],
+      "preplan": [
+        "降低射频输出并确认等离子体已关闭",
+        "检查反射功率、电缆连接及电极绝缘"
+      ],
+      "estimated_hours": 2.5
+    },
+    {
+      "group_id": "PG-009",
+      "station": "工序站G",
+      "profile_key": "rf_plasma",
+      "parameter_group": "射频与等离子体参数组",
+      "mapping_status": "demonstration",
+      "verified": false,
+      "signals": [
+        {
+          "feature": "var_519",
+          "importance": 0.00486665,
+          "importance_rank": 17
+        }
+      ],
+      "possible_components": [
+        {
+          "component": "射频匹配网络",
+          "checks": [
+            "检查反射功率和匹配电容位置",
+            "核对匹配器动作反馈"
+          ]
+        },
+        {
+          "component": "射频电源与电缆接头",
+          "checks": [
+            "检查输出功率和故障码",
+            "排查电缆过热、松动和接地"
+          ]
+        },
+        {
+          "component": "腔体电极与绝缘件",
+          "checks": [
+            "检查电极污染和打火痕迹",
+            "确认绝缘阻值"
+          ]
+        }
+      ],
+      "sop_citations": [
+        "02_刻蚀与薄膜工序设备点检SOP · 3. 关键参数漂移的常见原因",
+        "03_过程参数漂移排查指南 · 4. 多变量异常的判读",
+        "04_设备停机与检修安全规范 · 2. 停机前准备"
+      ],
+      "preplan": [
+        "降低射频输出并确认等离子体已关闭",
+        "检查反射功率、电缆连接及电极绝缘"
+      ],
+      "estimated_hours": 2.5
+    },
+    {
+      "group_id": "PG-010",
+      "station": "工序站A",
+      "profile_key": "gas_flow",
+      "parameter_group": "气体流量参数组",
+      "mapping_status": "demonstration",
+      "verified": false,
+      "signals": [
+        {
+          "feature": "var_127",
+          "importance": 0.00461852,
+          "importance_rank": 19
+        },
+        {
+          "feature": "var_295",
+          "importance": 0.0044663,
+          "importance_rank": 24
+        }
+      ],
+      "possible_components": [
+        {
+          "component": "质量流量控制器（MFC）",
+          "checks": [
+            "比较设定流量与反馈流量",
+            "检查零点漂移和通讯状态"
+          ]
+        },
+        {
+          "component": "气路阀门与管路",
+          "checks": [
+            "检查阀门开度和动作反馈",
+            "排查过滤器堵塞及管路泄漏"
+          ]
+        },
+        {
+          "component": "流量传感器及信号线",
+          "checks": [
+            "核对相邻流量通道",
+            "检查接头、屏蔽和供电"
+          ]
+        }
+      ],
+      "sop_citations": [
+        "02_刻蚀与薄膜工序设备点检SOP · 4. 处置步骤",
+        "03_过程参数漂移排查指南 · 3. 排查顺序（由外到内）",
+        "06_备件与工单管理规范 · 2. 常见备件与更换判据"
+      ],
+      "preplan": [
+        "锁定异常气路并避免继续投料",
+        "核对流量反馈、阀门动作和管路压差"
+      ],
+      "estimated_hours": 1.5
+    },
+    {
+      "group_id": "PG-011",
+      "station": "工序站D",
+      "profile_key": "rf_plasma",
+      "parameter_group": "射频与等离子体参数组",
+      "mapping_status": "demonstration",
+      "verified": false,
+      "signals": [
+        {
+          "feature": "var_108",
+          "importance": 0.0045928,
+          "importance_rank": 20
+        }
+      ],
+      "possible_components": [
+        {
+          "component": "射频匹配网络",
+          "checks": [
+            "检查反射功率和匹配电容位置",
+            "核对匹配器动作反馈"
+          ]
+        },
+        {
+          "component": "射频电源与电缆接头",
+          "checks": [
+            "检查输出功率和故障码",
+            "排查电缆过热、松动和接地"
+          ]
+        },
+        {
+          "component": "腔体电极与绝缘件",
+          "checks": [
+            "检查电极污染和打火痕迹",
+            "确认绝缘阻值"
+          ]
+        }
+      ],
+      "sop_citations": [
+        "02_刻蚀与薄膜工序设备点检SOP · 3. 关键参数漂移的常见原因",
+        "03_过程参数漂移排查指南 · 4. 多变量异常的判读",
+        "04_设备停机与检修安全规范 · 2. 停机前准备"
+      ],
+      "preplan": [
+        "降低射频输出并确认等离子体已关闭",
+        "检查反射功率、电缆连接及电极绝缘"
+      ],
+      "estimated_hours": 2.5
+    },
+    {
+      "group_id": "PG-012",
+      "station": "工序站G",
+      "profile_key": "gas_flow",
+      "parameter_group": "气体流量参数组",
+      "mapping_status": "demonstration",
+      "verified": false,
+      "signals": [
+        {
+          "feature": "var_517",
+          "importance": 0.00445631,
+          "importance_rank": 25
+        }
+      ],
+      "possible_components": [
+        {
+          "component": "质量流量控制器（MFC）",
+          "checks": [
+            "比较设定流量与反馈流量",
+            "检查零点漂移和通讯状态"
+          ]
+        },
+        {
+          "component": "气路阀门与管路",
+          "checks": [
+            "检查阀门开度和动作反馈",
+            "排查过滤器堵塞及管路泄漏"
+          ]
+        },
+        {
+          "component": "流量传感器及信号线",
+          "checks": [
+            "核对相邻流量通道",
+            "检查接头、屏蔽和供电"
+          ]
+        }
+      ],
+      "sop_citations": [
+        "02_刻蚀与薄膜工序设备点检SOP · 4. 处置步骤",
+        "03_过程参数漂移排查指南 · 3. 排查顺序（由外到内）",
+        "06_备件与工单管理规范 · 2. 常见备件与更换判据"
+      ],
+      "preplan": [
+        "锁定异常气路并避免继续投料",
+        "核对流量反馈、阀门动作和管路压差"
+      ],
+      "estimated_hours": 1.5
+    },
+    {
+      "group_id": "PG-013",
+      "station": "工序站D",
+      "profile_key": "vacuum_pressure",
+      "parameter_group": "真空压力参数组",
+      "mapping_status": "demonstration",
+      "verified": false,
+      "signals": [
+        {
+          "feature": "var_419",
+          "importance": 0.00441259,
+          "importance_rank": 27
+        }
+      ],
+      "possible_components": [
+        {
+          "component": "真空泵及控制单元",
+          "checks": [
+            "检查泵运行反馈和转速",
+            "排查泵温、振动及负载异常"
+          ]
+        },
+        {
+          "component": "压力传感器与变送器",
+          "checks": [
+            "对照标准表校验零点",
+            "检查取压管堵塞或冷凝"
+          ]
+        },
+        {
+          "component": "腔门密封与真空管路",
+          "checks": [
+            "检查门封与 O 型圈",
+            "执行保压和泄漏检查"
+          ]
+        }
+      ],
+      "sop_citations": [
+        "02_刻蚀与薄膜工序设备点检SOP · 4. 处置步骤",
+        "03_过程参数漂移排查指南 · 4. 多变量异常的判读",
+        "06_备件与工单管理规范 · 2. 常见备件与更换判据"
+      ],
+      "preplan": [
+        "暂停异常腔体作业",
+        "先查密封与取压回路，再检查泵及控制单元"
+      ],
+      "estimated_hours": 2.0
+    },
+    {
+      "group_id": "PG-014",
+      "station": "工序站B",
+      "profile_key": "temperature",
+      "parameter_group": "温度与热场参数组",
+      "mapping_status": "demonstration",
+      "verified": false,
+      "signals": [
+        {
+          "feature": "var_551",
+          "importance": 0.00419511,
+          "importance_rank": 28
+        }
+      ],
+      "possible_components": [
+        {
+          "component": "温度传感器或热电偶",
+          "checks": [
+            "核对传感器读数与相邻测点",
+            "检查接头松动、污染和信号跳变"
+          ]
+        },
+        {
+          "component": "加热器与固态继电器",
+          "checks": [
+            "确认加热输出与设定值一致",
+            "检查继电器触点及供电回路"
+          ]
+        },
+        {
+          "component": "温控器与补偿线路",
+          "checks": [
+            "核对温控参数是否被修改",
+            "检查补偿导线和接地"
+          ]
+        }
+      ],
+      "sop_citations": [
+        "02_刻蚀与薄膜工序设备点检SOP · 3. 关键参数漂移的常见原因",
+        "02_刻蚀与薄膜工序设备点检SOP · 4. 处置步骤",
+        "03_过程参数漂移排查指南 · 3. 排查顺序（由外到内）"
+      ],
+      "preplan": [
+        "隔离风险批次并保留原始信号",
+        "按由外到内顺序检查供电、接线、传感器和执行器"
+      ],
+      "estimated_hours": 1.5
+    }
+  ],
+  "feature_index": {
+    "var_104": {
+      "group_id": "PG-001",
+      "station": "工序站A",
+      "parameter_group": "真空压力参数组",
+      "profile_key": "vacuum_pressure"
+    },
+    "var_248": {
+      "group_id": "PG-001",
+      "station": "工序站A",
+      "parameter_group": "真空压力参数组",
+      "profile_key": "vacuum_pressure"
+    },
+    "var_122": {
+      "group_id": "PG-001",
+      "station": "工序站A",
+      "parameter_group": "真空压力参数组",
+      "profile_key": "vacuum_pressure"
+    },
+    "var_434": {
+      "group_id": "PG-001",
+      "station": "工序站A",
+      "parameter_group": "真空压力参数组",
+      "profile_key": "vacuum_pressure"
+    },
+    "var_296": {
+      "group_id": "PG-001",
+      "station": "工序站A",
+      "parameter_group": "真空压力参数组",
+      "profile_key": "vacuum_pressure"
+    },
+    "var_038": {
+      "group_id": "PG-001",
+      "station": "工序站A",
+      "parameter_group": "真空压力参数组",
+      "profile_key": "vacuum_pressure"
+    },
+    "var_476": {
+      "group_id": "PG-001",
+      "station": "工序站A",
+      "parameter_group": "真空压力参数组",
+      "profile_key": "vacuum_pressure"
+    },
+    "var_060": {
+      "group_id": "PG-002",
+      "station": "工序站A",
+      "parameter_group": "温度与热场参数组",
+      "profile_key": "temperature"
+    },
+    "var_456": {
+      "group_id": "PG-002",
+      "station": "工序站A",
+      "parameter_group": "温度与热场参数组",
+      "profile_key": "temperature"
+    },
+    "var_112": {
+      "group_id": "PG-003",
+      "station": "工序站G",
+      "parameter_group": "传动定位参数组",
+      "profile_key": "motion_position"
+    },
+    "var_131": {
+      "group_id": "PG-004",
+      "station": "工序站A",
+      "parameter_group": "电气与信号回路参数组",
+      "profile_key": "electrical_signal"
+    },
+    "var_029": {
+      "group_id": "PG-004",
+      "station": "工序站A",
+      "parameter_group": "电气与信号回路参数组",
+      "profile_key": "electrical_signal"
+    },
+    "var_197": {
+      "group_id": "PG-004",
+      "station": "工序站A",
+      "parameter_group": "电气与信号回路参数组",
+      "profile_key": "electrical_signal"
+    },
+    "var_125": {
+      "group_id": "PG-004",
+      "station": "工序站A",
+      "parameter_group": "电气与信号回路参数组",
+      "profile_key": "electrical_signal"
+    },
+    "var_520": {
+      "group_id": "PG-005",
+      "station": "工序站A",
+      "parameter_group": "传动定位参数组",
+      "profile_key": "motion_position"
+    },
+    "var_034": {
+      "group_id": "PG-005",
+      "station": "工序站A",
+      "parameter_group": "传动定位参数组",
+      "profile_key": "motion_position"
+    },
+    "var_130": {
+      "group_id": "PG-005",
+      "station": "工序站A",
+      "parameter_group": "传动定位参数组",
+      "profile_key": "motion_position"
+    },
+    "var_196": {
+      "group_id": "PG-005",
+      "station": "工序站A",
+      "parameter_group": "传动定位参数组",
+      "profile_key": "motion_position"
+    },
+    "var_478": {
+      "group_id": "PG-005",
+      "station": "工序站A",
+      "parameter_group": "传动定位参数组",
+      "profile_key": "motion_position"
+    },
+    "var_110": {
+      "group_id": "PG-006",
+      "station": "工序站G",
+      "parameter_group": "真空压力参数组",
+      "profile_key": "vacuum_pressure"
+    },
+    "var_154": {
+      "group_id": "PG-007",
+      "station": "工序站E",
+      "parameter_group": "真空压力参数组",
+      "profile_key": "vacuum_pressure"
+    },
+    "var_148": {
+      "group_id": "PG-007",
+      "station": "工序站E",
+      "parameter_group": "真空压力参数组",
+      "profile_key": "vacuum_pressure"
+    },
+    "var_183": {
+      "group_id": "PG-008",
+      "station": "工序站A",
+      "parameter_group": "射频与等离子体参数组",
+      "profile_key": "rf_plasma"
+    },
+    "var_519": {
+      "group_id": "PG-009",
+      "station": "工序站G",
+      "parameter_group": "射频与等离子体参数组",
+      "profile_key": "rf_plasma"
+    },
+    "var_127": {
+      "group_id": "PG-010",
+      "station": "工序站A",
+      "parameter_group": "气体流量参数组",
+      "profile_key": "gas_flow"
+    },
+    "var_295": {
+      "group_id": "PG-010",
+      "station": "工序站A",
+      "parameter_group": "气体流量参数组",
+      "profile_key": "gas_flow"
+    },
+    "var_108": {
+      "group_id": "PG-011",
+      "station": "工序站D",
+      "parameter_group": "射频与等离子体参数组",
+      "profile_key": "rf_plasma"
+    },
+    "var_517": {
+      "group_id": "PG-012",
+      "station": "工序站G",
+      "parameter_group": "气体流量参数组",
+      "profile_key": "gas_flow"
+    },
+    "var_419": {
+      "group_id": "PG-013",
+      "station": "工序站D",
+      "parameter_group": "真空压力参数组",
+      "profile_key": "vacuum_pressure"
+    },
+    "var_551": {
+      "group_id": "PG-014",
+      "station": "工序站B",
+      "parameter_group": "温度与热场参数组",
+      "profile_key": "temperature"
+    }
+  },
+  "station_defaults": {
+    "工序站A": {
+      "profile_key": "temperature",
+      "parameter_group": "温度与热场参数组"
+    },
+    "工序站B": {
+      "profile_key": "gas_flow",
+      "parameter_group": "气体流量参数组"
+    },
+    "工序站C": {
+      "profile_key": "vacuum_pressure",
+      "parameter_group": "真空压力参数组"
+    },
+    "工序站D": {
+      "profile_key": "rf_plasma",
+      "parameter_group": "射频与等离子体参数组"
+    },
+    "工序站E": {
+      "profile_key": "motion_position",
+      "parameter_group": "传动定位参数组"
+    },
+    "工序站F": {
+      "profile_key": "electrical_signal",
+      "parameter_group": "电气与信号回路参数组"
+    },
+    "工序站G": {
+      "profile_key": "temperature",
+      "parameter_group": "温度与热场参数组"
+    },
+    "工序站H": {
+      "profile_key": "gas_flow",
+      "parameter_group": "气体流量参数组"
+    },
+    "工序站I": {
+      "profile_key": "vacuum_pressure",
+      "parameter_group": "真空压力参数组"
+    },
+    "工序站J": {
+      "profile_key": "rf_plasma",
+      "parameter_group": "射频与等离子体参数组"
+    },
+    "工序站K": {
+      "profile_key": "motion_position",
+      "parameter_group": "传动定位参数组"
+    },
+    "工序站L": {
+      "profile_key": "electrical_signal",
+      "parameter_group": "电气与信号回路参数组"
+    }
+  }
+}

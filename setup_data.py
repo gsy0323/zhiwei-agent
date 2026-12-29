@@ -13,7 +13,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-from zhixi.config import RAW_DIR, SECOM_URL
+from zhiwei.config import RAW_DIR, SECOM_URL
 
 REQUIRED = ["secom.data", "secom_labels.data"]
 

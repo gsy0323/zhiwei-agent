@@ -336,8 +336,8 @@ def layered_architecture() -> str:
                      f'L 790,{y + band_h + 11} Z" fill="{LINE}"/>')
         y += band_h + gap
 
-    s.append(text(60, 886, "代码位置：zhixi/graph.py（编排层）· zhixi/tools.py（能力层）· zhixi/model.py + explain.py（模型层）"
-                           "· zhixi/data.py + rag.py + db.py（数据与知识层）", 11.5, "#9aa4b1"))
+    s.append(text(60, 886, "代码位置：zhiwei/graph.py（编排层）· zhiwei/tools.py（能力层）· zhiwei/model.py + explain.py（模型层）"
+                           "· zhiwei/data.py + rag.py + db.py（数据与知识层）", 11.5, "#9aa4b1"))
     s.append("</svg>")
     return "".join(s)
 
@@ -432,7 +432,7 @@ def langgraph_map() -> str:
         for k, ln in enumerate(lines):
             s.append(text(px + 18, py + 62 + k * 22, ln, 11.5, "#37414f"))
 
-    s.append(text(60, 886, "上图由 zhixi/graph.py 的实际编译结果导出：16 个节点、37 条边（其中 30 条为条件边）",
+    s.append(text(60, 886, "上图由 zhiwei/graph.py 的实际编译结果导出：16 个节点、37 条边（其中 30 条为条件边）",
                   11.5, "#9aa4b1"))
     s.append("</svg>")
     return "".join(s)

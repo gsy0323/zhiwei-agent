@@ -1,4 +1,4 @@
-"""智能体工具箱（6 个真实可调用的 Python 工具）。
+"""智能体工具箱（真实 Python 工具 + 映射层、决策引擎、复测与审计）。
 
 每个工具都是普通的 Python 函数，通过 LangGraph 节点被真实调用，
 调用过程（参数、结果、耗时、重试次数）全部写入执行轨迹，
@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import os
 import time
+import uuid
 from dataclasses import dataclass, field, asdict
 from pathlib import Path
 from typing import Callable
@@ -18,19 +19,24 @@ import numpy as np
 import pandas as pd
 
 from . import db
-from .config import BusinessParams, DB_PATH, AgentParams
+from .config import AgentParams, BusinessParams, DB_PATH, MAPPING_PATH, PATTERNS_PATH
+from .decision import decision_from_business
 from .data import RAW_DIR
 from .explain import Contribution, Explainer
 from .model import RiskModel, load_lots
+from .mapping import ParameterComponentMapper, build_demo_mapping
+from .patterns import PatternLibrary, build_pattern_library
 from .rag import KnowledgeBase, strip_markdown
 
 TOOL_DOCS = {
     "get_sensor_data": "查询指定批次最近一次工序信号快照，并计算相对训练分布的标准分偏差",
     "predict_failure": "调用工业风险预测模型，输出该批次出现质量异常的概率",
     "explain_failure": "调用可解释性模块，说明是哪些信号把风险推高",
+    "lookup_component_mapping": "读取归因信号，查询参数部件映射并匹配异常模式",
     "search_maintenance_manual": "检索维修知识库（设备维护手册 / 点检 SOP / 安全规范）",
     "simulate_maintenance_decision": "模拟“立即检修 / 延时检修 / 继续生产”三种方案的期望代价",
     "create_work_order": "在业务数据库中真实新增一条维修工单",
+    "verify_after_action": "对比处置前后风险并写入复测复盘记录",
 }
 
 
@@ -68,10 +74,13 @@ class Toolbox:
     lots: pd.DataFrame
     kb: KnowledgeBase
     explainer: Explainer
+    mapper: ParameterComponentMapper | None = None
+    patterns: PatternLibrary | None = None
     business: BusinessParams = field(default_factory=BusinessParams)
     params: AgentParams = field(default_factory=AgentParams)
     db_path: Path = DB_PATH
     trace: list[dict] = field(default_factory=list)
+    run_id: str = field(default_factory=lambda: f"run-{uuid.uuid4().hex[:12]}")
     _attempts: dict[str, int] = field(default_factory=dict)
 
     # ------------------------------------------------------------------ 构建
@@ -84,6 +93,12 @@ class Toolbox:
         lots = load_lots()
         kb = KnowledgeBase()
         explainer = Explainer(model, X_raw.loc[pre.train_index])
+        if not MAPPING_PATH.exists():
+            build_demo_mapping(model, MAPPING_PATH, top_n=AgentParams.top_n_mapping_features)
+        mapper = ParameterComponentMapper(MAPPING_PATH)
+        if not PATTERNS_PATH.exists():
+            build_pattern_library(mapper.data, PATTERNS_PATH)
+        patterns = PatternLibrary(PATTERNS_PATH)
         return cls(
             model=model,
             X_raw=X_raw,
@@ -93,6 +108,8 @@ class Toolbox:
             lots=lots,
             kb=kb,
             explainer=explainer,
+            mapper=mapper,
+            patterns=patterns,
             params=AgentParams(risk_threshold=model.threshold),
         )
 
@@ -113,6 +130,25 @@ class Toolbox:
             error=error,
         ).as_dict()
         self.trace.append(step)
+        try:
+            db.log_tool_call(
+                run_id=self.run_id,
+                step_index=step["index"],
+                node=node,
+                tool=tool,
+                tool_doc=step["tool_doc"],
+                args=args,
+                output=output,
+                summary=summary,
+                elapsed_ms=elapsed_ms,
+                attempt=attempt,
+                ok=ok,
+                error=error,
+                path=self.db_path,
+            )
+        except Exception:
+            # 审计落库失败不应遮蔽原始工具结果；调用仍保留在内存轨迹中。
+            pass
         return step
 
     def _call(self, node: str, tool: str, args: dict, fn: Callable[[], tuple[dict, str]]) -> dict:
@@ -122,7 +158,7 @@ class Toolbox:
         attempt = self._attempts[tool]
         t0 = time.perf_counter()
 
-        fail_once = os.getenv("ZHIXI_DEMO_FAIL_FIRST_CALL", "").strip()
+        fail_once = os.getenv("ZHIWEI_DEMO_FAIL_FIRST_CALL", "").strip()
         if fail_once and fail_once in (tool, node) and attempt == 1:
             elapsed = int((time.perf_counter() - t0) * 1000)
             msg = f"{tool} 首次调用超时（演示用可控故障），已进入重试队列"
@@ -272,7 +308,69 @@ class Toolbox:
 
         return self._call(node, "explain_failure", {"lot_id": lot_id}, run)
 
-    # --------------------------------------------------------------- 工具 4
+    # --------------------------------------------------------------- 工具 4：映射与模式
+    def lookup_component_mapping(
+        self,
+        lot_id: str,
+        explanation: dict,
+        node: str = "lookup_component_mapping",
+    ) -> dict:
+        """把归因信号转换为可能部件、核查清单和异常模式。"""
+
+        if self.mapper is None or self.patterns is None:
+            raise RuntimeError("映射层或异常模式库尚未加载")
+
+        def run() -> tuple[dict, str]:
+            station = explanation.get("suspected_station", "工序站A")
+            mapping = self.mapper.resolve(
+                explanation.get("contributions", []), station_hint=station
+            )
+            pattern = self.patterns.match(station, explanation.get("contributions", []))
+            groups = mapping.get("parameter_groups") or []
+            parameter_group = groups[0]["parameter_group"] if groups else "未分组参数"
+            joint_query = self.patterns.joint_query(pattern, parameter_group)
+
+            components = mapping.get("possible_components", [])
+            pattern["possible_components"] = list(
+                dict.fromkeys(
+                    list(pattern.get("possible_components", []))
+                    + [c["component"] for c in components]
+                )
+            )
+            pattern["checklist"] = list(
+                dict.fromkeys(list(pattern.get("checklist", [])) + mapping.get("checklist", []))
+            )[:10]
+            pattern["estimated_hours"] = max(
+                float(pattern.get("estimated_hours", 1.0)),
+                float(mapping.get("estimated_hours_max", 1.0)),
+            )
+            pattern["parameter_group"] = parameter_group
+            pattern["mapping_verified"] = bool(mapping.get("verified"))
+
+            output = {
+                "lot_id": lot_id,
+                "mapping": mapping,
+                "pattern": pattern,
+                "rag_query": joint_query,
+            }
+            comp_names = "、".join(c["component"] for c in components[:3]) or "无候选部件"
+            summary = (
+                f"映射状态：{mapping.get('status_label')}；"
+                f"异常模式：{pattern.get('pattern_name')}（严重度 {pattern.get('severity')}）；"
+                f"可能部件：{comp_names}"
+            )
+            return output, summary
+
+        return self._call(
+            node,
+            "lookup_component_mapping",
+            {"lot_id": lot_id, "top_features": [
+                c.get("feature") for c in explanation.get("contributions", [])
+            ]},
+            run,
+        )
+
+    # --------------------------------------------------------------- 工具 5
     def search_maintenance_manual(
         self,
         query: "str | list[str]",
@@ -307,117 +405,101 @@ class Toolbox:
 
         return self._call(node, "search_maintenance_manual", {"query": query, "k": k}, run)
 
-    # --------------------------------------------------------------- 工具 5
+    # --------------------------------------------------------------- 工具 6：确定性决策
     def simulate_maintenance_decision(
-        self, lot_id: str, risk: float | None = None, node: str = "simulate_decision",
+        self,
+        lot_id: str,
+        risk: float | None = None,
+        node: str = "simulate_decision",
         horizon_hours: float | None = None,
+        pattern: dict | None = None,
+        order_urgency: float | None = None,
+        estimated_hours: float | None = None,
     ) -> dict:
-        """期望代价模拟。
+        """以确定性 Python 代码比较 A/B/C 三种方案。
 
-        模型：把风险 p 视为“该批次出现质量异常的概率”，按批次线性累加期望损失；
-        检修后残存风险 p' = max(基线不良率, p × (1-检修有效性))。
-        所有参数均可在界面上调整，结果标注为“模拟估算”。
+        输入包含风险概率、模式严重度、订单紧急度、停机成本与预计处置时长；
+        输出包含完整输入审计值，LLM 只负责将结果转述为自然语言。
         """
 
         def run() -> tuple[dict, str]:
-            p = float(risk if risk is not None else self.model.predict_proba(
-                self.X_raw.iloc[[self._row_index(lot_id)]])[0])
-            b = self.business
-            H = float(horizon_hours or b.shift_hours)
-            n_total = H / b.hours_per_lot
-            loss_per_bad_batch = b.batch_value * (1 - b.rework_recovery_ratio)
-            p0 = float(self.y.mean())
-            effectiveness = 0.7
-            delay_penalty = 12000.0
-            urgency = 0.5
-
-            h_delay = min(2.0, H)
-            # A 立即停机检修：属于非计划停机，停机成本上浮
-            cost_downtime_A = b.downtime_cost_per_hour * b.repair_hours * b.emergency_stop_multiplier
-            q_A = min(1.0, b.repair_hours / H)
-            cost_A = cost_downtime_A + q_A * urgency * delay_penalty
-            n_A2 = max(0.0, (H - b.repair_hours)) / b.hours_per_lot
-            quality_A = n_A2 * p0 * loss_per_bad_batch
-            # B 生产 h 小时后检修：可计划安排，按标准停机成本计
-            cost_downtime_B = b.downtime_cost_per_hour * b.repair_hours
-            n_B1 = h_delay / b.hours_per_lot
-            p_res = max(p0, p * (1 - effectiveness))
-            n_B2 = max(0.0, H - h_delay - b.repair_hours) / b.hours_per_lot
-            q_B = min(1.0, (h_delay + b.repair_hours) / H)
-            quality_B = n_B1 * p * loss_per_bad_batch + n_B2 * p_res * loss_per_bad_batch
-            cost_B = cost_downtime_B + q_B * urgency * delay_penalty + quality_B
-            # C 继续生产到班次结束
-            quality_C = n_total * p * loss_per_bad_batch
-            cost_C = quality_C
-
-            options = [
-                {
-                    "id": "A",
-                    "name": "立即停机检修",
-                    "expected_cost": round(cost_A + quality_A, 1),
-                    "quality_loss": round(quality_A, 1),
-                    "downtime_cost": round(cost_downtime_A, 1),
-                    "delay_risk_cost": round(q_A * urgency * delay_penalty, 1),
-                    "downtime_hours": b.repair_hours,
-                    "note": "风险立即被拦截；属非计划停机，停机成本按 1.3 倍计",
-                },
-                {
-                    "id": "B",
-                    "name": f"继续生产 {h_delay:g} 小时后检修",
-                    "expected_cost": round(cost_B, 1),
-                    "quality_loss": round(quality_B, 1),
-                    "downtime_cost": round(cost_downtime_B, 1),
-                    "delay_risk_cost": round(q_B * urgency * delay_penalty, 1),
-                    "downtime_hours": b.repair_hours,
-                    "note": f"可计划安排，停机成本不上浮；检修后残存风险降至 {p_res:.1%}",
-                },
-                {
-                    "id": "C",
-                    "name": "不停机，生产到班次结束",
-                    "expected_cost": round(cost_C, 1),
-                    "quality_loss": round(quality_C, 1),
-                    "downtime_cost": 0.0,
-                    "delay_risk_cost": 0.0,
-                    "downtime_hours": 0.0,
-                    "note": "不承担停机与交期风险，承担全部质量风险",
-                },
-            ]
-            options.sort(key=lambda o: o["expected_cost"])
-            best = options[0]
-            output = {
-                "lot_id": lot_id,
-                "risk": round(p, 4),
-                "horizon_hours": H,
-                "options": options,
-                "recommended": best["id"],
-                "saving_vs_worst": round(options[-1]["expected_cost"] - best["expected_cost"], 1),
-                "assumptions": {
-                    **{k: v for k, v in b.__dict__.items()},
-                    "baseline_defect_rate": round(p0, 4),
-                    "repair_effectiveness": effectiveness,
-                    "delay_penalty": delay_penalty,
-                    "delay_urgency": urgency,
-                    "disclaimer": "上述参数为演示用假设值，结果为模拟估算，不代表真实企业收益。",
-                },
-            }
-            summary = (
-                f"三方案模拟：优选 {best['name']}，期望代价 ¥{best['expected_cost']:,.0f}，"
-                f"较最差方案节省 ¥{output['saving_vs_worst']:,.0f}"
+            p = float(
+                risk
+                if risk is not None
+                else self.model.predict_proba(self.X_raw.iloc[[self._row_index(lot_id)]])[0]
             )
-            return output, summary
+            b = self.business
+            active_pattern = pattern or {
+                "severity_score": 0.62,
+                "estimated_hours": b.repair_hours,
+                "pattern_name": "未匹配模式",
+            }
+            result = decision_from_business(
+                risk=p,
+                severity_score=float(active_pattern.get("severity_score", 0.62)),
+                order_urgency=float(order_urgency if order_urgency is not None else b.order_urgency),
+                estimated_hours=float(
+                    estimated_hours
+                    or active_pattern.get("estimated_hours")
+                    or b.repair_hours
+                ),
+                business=b,
+                baseline_defect_rate=float(self.y.mean()),
+            )
+            result.update(
+                {
+                    "lot_id": lot_id,
+                    "risk": round(p, 4),
+                    "horizon_hours": float(horizon_hours or b.shift_hours),
+                    "pattern_id": active_pattern.get("pattern_id", ""),
+                    "pattern_name": active_pattern.get("pattern_name", ""),
+                    "severity": active_pattern.get("severity", ""),
+                }
+            )
+            result["assumptions"] = {
+                **b.__dict__,
+                "baseline_defect_rate": round(float(self.y.mean()), 4),
+                "repair_effectiveness": result["inputs"]["repair_effectiveness"],
+                "delay_penalty": b.urgency_penalty,
+                "delay_urgency": result["inputs"]["order_urgency"],
+                "disclaimer": result["disclaimer"],
+            }
+            best = next(o for o in result["options"] if o["id"] == result["recommended"])
+            summary = (
+                f"确定性决策选中 {result['recommended']}「{best['name']}」，"
+                f"期望代价 ¥{best['expected_cost']:,.0f}，"
+                f"较最差方案节省 ¥{result['saving_vs_worst']:,.0f}"
+            )
+            return result, summary
 
         return self._call(
-            node, "simulate_maintenance_decision",
-            {"lot_id": lot_id, "risk": risk, "horizon_hours": horizon_hours}, run,
+            node,
+            "simulate_maintenance_decision",
+            {
+                "lot_id": lot_id,
+                "risk": risk,
+                "horizon_hours": horizon_hours,
+                "pattern_id": (pattern or {}).get("pattern_id"),
+                "order_urgency": order_urgency,
+                "estimated_hours": estimated_hours,
+            },
+            run,
         )
 
-    # --------------------------------------------------------------- 工具 6
+    # --------------------------------------------------------------- 工具 7：工单
     def create_work_order(
         self,
         lot_id: str,
         action: str,
         station: str,
         priority: str = "中",
+        approval_code: str | None = None,
+        machine_id: str = "未绑定机台",
+        pattern_id: str = "",
+        pattern_name: str = "",
+        severity: str = "",
+        checklist: list[str] | None = None,
+        disposition_plan: list[str] | None = None,
         owner: str = "设备维护组",
         spare_parts: str = "",
         risk: float | None = None,
@@ -432,23 +514,111 @@ class Toolbox:
                 priority=priority,
                 risk=float(risk or 0.0),
                 action=action,
+                approval_code=approval_code,
+                machine_id=machine_id,
+                pattern_id=pattern_id,
+                pattern_name=pattern_name,
+                severity=severity,
+                checklist=checklist or [],
+                disposition_plan=disposition_plan or [],
                 owner=owner,
                 spare_parts=spare_parts,
                 evidence=evidence,
                 repair_hours=float(repair_hours or self.business.repair_hours),
                 path=self.db_path,
             )
-            output = {"work_order": wo}
+            output = {
+                "work_order": wo,
+                "simulation_notice": wo.get("simulation_notice", "演示模拟工单"),
+            }
             summary = (
-                f"工单已写入业务数据库：{wo['code']}｜批次 {lot_id}｜工序站 {station}｜"
-                f"优先级 {priority}｜负责人 {owner}"
+                f"演示模拟工单已写入本地业务库：{wo['code']}｜批次 {lot_id}｜工序站 {station}｜"
+                f"模式 {pattern_name or '-'}｜优先级 {priority}｜负责人 {owner}"
             )
             return output, summary
 
         return self._call(
             node,
             "create_work_order",
-            {"lot_id": lot_id, "station": station, "priority": priority, "action": action},
+            {
+                "lot_id": lot_id,
+                "station": station,
+                "priority": priority,
+                "approval_code": approval_code,
+                "pattern_id": pattern_id,
+                "action": action,
+            },
+            run,
+        )
+
+    # --------------------------------------------------------------- 工具 8：复测
+    def verify_after_action(
+        self,
+        work_order_code: str,
+        *,
+        after_lot_id: str = "",
+        after_risk: float | None = None,
+        note: str = "",
+        node: str = "verify_after_action",
+    ) -> dict:
+        """比较工单处置前后风险，并生成可审计复盘记录。"""
+
+        def run() -> tuple[dict, str]:
+            wo = db.get_work_order(work_order_code, self.db_path)
+            if not wo:
+                raise KeyError(f"工单不存在：{work_order_code}")
+            if after_lot_id:
+                idx = self._row_index(after_lot_id)
+                measured = float(self.model.predict_proba(self.X_raw.iloc[[idx]])[0])
+                source = f"复测批次 {after_lot_id} 的集成模型评分"
+            elif after_risk is not None:
+                measured = float(after_risk)
+                source = "人工录入的复测概率"
+            else:
+                raise ValueError("verify_after_action 需要 after_lot_id 或 after_risk")
+            threshold = float(self.model.threshold)
+            before = float(wo.get("before_risk") or wo["risk"])
+            passed = measured <= threshold and measured < before
+            reduction = 0.0 if before <= 0 else (before - measured) / before
+            report = (
+                f"演示模拟复盘：模拟处置前风险 {before:.1%}，模拟复测风险 {measured:.1%}，"
+                f"绝对下降 {(before - measured) * 100:.1f} 个百分点，"
+                f"相对下降 {reduction:.1%}；阈值 {threshold:.1%}；"
+                f"结论：{'模拟复测通过' if passed else '模拟复测未通过，需继续观察或重新检修'}。"
+                + (f" 备注：{note}" if note else "")
+                + " 本记录仅用于演示，不代表真实维修效果。"
+            )
+            verified = db.verify_work_order(
+                work_order_code,
+                after_risk=measured,
+                threshold=threshold,
+                source=source,
+                review_report=report,
+                after_lot_id=after_lot_id,
+                path=self.db_path,
+            )
+            output = {
+                "work_order": verified,
+                "comparison": {
+                    "before_risk": round(before, 4),
+                    "after_risk": round(measured, 4),
+                    "absolute_reduction": round(before - measured, 4),
+                    "relative_reduction": round(reduction, 4),
+                    "threshold": round(threshold, 4),
+                    "passed": passed,
+                },
+                "review_report": report,
+            }
+            return output, report
+
+        return self._call(
+            node,
+            "verify_after_action",
+            {
+                "work_order_code": work_order_code,
+                "after_lot_id": after_lot_id,
+                "after_risk": after_risk,
+            },
             run,
         )
 
@@ -472,6 +642,7 @@ class Toolbox:
     def reset_trace(self) -> None:
         self.trace.clear()
         self._attempts.clear()
+        self.run_id = f"run-{uuid.uuid4().hex[:12]}"
 
 
 def evidence_text(evidence: list[dict], k: int = 2) -> str:

@@ -14,7 +14,7 @@
 
 import json
 
-from zhixi.model import train
+from zhiwei.model import train
 
 if __name__ == "__main__":
     metrics = train(save=True, verbose=False)
